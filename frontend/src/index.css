@@ -1,0 +1,121 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --c-canvas: #f8fafc;
+  --c-surface: #ffffff;
+  --c-raised: #f1f5f9;
+  --c-line: #e2e8f0;
+  --c-ink: #0f172a;
+  --c-muted: #526077;
+  --c-primary: #2563eb;
+  --c-primary-ink: #1d4ed8;
+  --c-primary-soft: #e8effd;
+  --c-success: #16a34a;
+  --c-success-ink: #166534;
+  --c-success-soft: #e7f6ec;
+  --c-warning: #f59e0b;
+  --c-warning-ink: #92400e;
+  --c-warning-soft: #fef3dc;
+  --c-danger: #dc2626;
+  --c-danger-ink: #b91c1c;
+  --c-danger-soft: #fdeaea;
+  /* Chart series, validated for color-vision deficiency */
+  --c-series-1: #2563eb;
+  --c-series-2: #00b894;
+  --c-series-3: #f47230;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-canvas: #0b1222;
+  --c-surface: #111c33;
+  --c-raised: #1a2742;
+  --c-line: #26344f;
+  --c-ink: #eef2f9;
+  --c-muted: #9fb0ca;
+  --c-primary: #3b82f6;
+  --c-primary-ink: #93bbfd;
+  --c-primary-soft: #1a2f57;
+  --c-success: #22a854;
+  --c-success-ink: #7fdfa3;
+  --c-success-soft: #12352a;
+  --c-warning: #f59e0b;
+  --c-warning-ink: #fcd37b;
+  --c-warning-soft: #382b12;
+  --c-danger: #e5484d;
+  --c-danger-ink: #fca5a5;
+  --c-danger-soft: #3b1c28;
+  --c-series-1: #3b82f6;
+  --c-series-2: #00a888;
+  --c-series-3: #e76624;
+}
+
+@theme inline {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-raised: var(--c-raised);
+  --color-line: var(--c-line);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-primary: var(--c-primary);
+  --color-primary-ink: var(--c-primary-ink);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-success: var(--c-success);
+  --color-success-ink: var(--c-success-ink);
+  --color-success-soft: var(--c-success-soft);
+  --color-warning: var(--c-warning);
+  --color-warning-ink: var(--c-warning-ink);
+  --color-warning-soft: var(--c-warning-soft);
+  --color-danger: var(--c-danger);
+  --color-danger-ink: var(--c-danger-ink);
+  --color-danger-soft: var(--c-danger-soft);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .control {
+    @apply h-10 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-sm text-ink;
+  }
+  .control[aria-invalid="true"] {
+    border-color: var(--c-danger);
+  }
+  .th {
+    @apply px-3 py-2.5 text-left text-xs font-semibold text-muted;
+  }
+  .td {
+    @apply px-3 py-2.5 text-sm;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

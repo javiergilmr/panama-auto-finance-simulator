@@ -1,0 +1,19 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM"]
+ignore = ["B008"] # FastAPI relies on calls in argument defaults
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/*" = ["S"]
+"backend/tests/conftest.py" = ["E402", "S"]  # environment is set before importing the app
+"e2e/*" = ["S"]
+"backend/migrations/versions/*" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["backend", "."]
+addopts = "-q"
+markers = ["integration: needs PostgreSQL (TEST_DATABASE_URL)"]
