@@ -64,5 +64,5 @@ Loading happens in one transaction, and a PostgreSQL advisory lock prevents two 
 
 - The configured source URL has a $25,000 price filter. A vehicle whose price rises above it disappears from the catalog and is marked as withdrawn. Set `SOURCE_URL` to change it.
 - Rate limits are kept in memory, per API process. Running several API replicas needs a shared store such as Redis.
-- The published prices are "from" prices. Versions are not published separately, so `version` is empty.
+- The published prices are "from" prices. Some vehicle pages mention a version in their description, but the pipeline does not read it yet, so `version` is empty.
 - If the site changes its layout, the refresh fails safely but needs a code change in `pipelines/extract/parser.py`.

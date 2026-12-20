@@ -32,7 +32,7 @@ erDiagram
         int vehicle_type_id FK "null if not published"
         int dealership_id FK "null if not published"
         varchar model
-        varchar version "null: not published"
+        varchar version "null: not read yet"
         varchar source_type_label "type as published"
         numeric price_usd "current price, over 0"
         varchar fuel_type

@@ -1,30 +1,54 @@
 # Panama Auto Finance Simulator
 
-Compare the new cars on sale in Panama and see what each one would cost per month.
+[![CI](https://github.com/javiergilmr/panama-auto-finance-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/javiergilmr/panama-auto-finance-simulator/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-The app reads a public car listing once a day, keeps its price history, and applies the same loan conditions to every vehicle, so you can see which ones fit your budget.
+**Which new cars in Panama can I afford, and what would each one really cost me?**
 
-> **Independent project.** This is not an official Banco General tool and is not affiliated with the bank. Rates, insurance premiums and results are estimates, not quotes or credit offers.
+Listings show the price of a car. Buyers need the monthly payment, the interest and the total. This web app calculates them for every new car in a public listing, under the same loan conditions, and shows which ones fit a monthly budget.
 
-![Overview: monthly payment of every vehicle against the budget](docs/screenshots/overview.png)
+![Overview: the monthly payment of every car against a $300 budget](docs/screenshots/overview.png)
 
-## Features
+> **Independent, personal project.** It is not an official Banco General tool and is not affiliated with the bank. Rates, insurance premiums and results are estimates, not quotes or credit offers.
 
-- **Loan calculator**: fixed-payment loans from 12 to 96 months, down payment in dollars or percent, any vehicle or a custom price, full payment schedule, shareable links.
-- **Comparison**: every vehicle under the same conditions, marked green or red against your monthly budget, with filters, sorting and a three-way side-by-side view.
-- **Extra payments**: months and interest saved by paying additional principal.
-- **Insurance**: an editable estimate by vehicle type, always shown apart from the loan.
-- **Price history**: every price change found by the daily refresh.
-- **Data pipeline page**: what was read, when, and any quality problems.
-- Spanish and English, light and dark mode, phone to desktop.
+**En español:** simulador independiente para comparar autos nuevos en Panamá. Calcula la letra mensual, los intereses y el costo final de cada auto, y muestra cuáles caben en tu presupuesto. La interfaz está en español e inglés.
 
-| Comparison | Calculator (dark) |
+## An example
+
+A Kia Sonet listed at $17,995 in December 2026, with 40% down, a 7.95% annual rate and 60 months:
+
+| Down payment | Monthly payment | Total interest | Final cost |
+|---|---|---|---|
+| $7,198.00 | **$218.67** | $2,322.90 | $20,317.90 |
+
+Change any condition and every car is recalculated.
+
+## What you can do
+
+- **Find cars within your budget.** See every payment at once, marked green or red.
+- **Calculate a loan.** Choose a car or type a price, set the down payment and a term from 12 to 96 months, and get the full payment schedule.
+- **Compare up to three cars** side by side.
+- **Plan extra payments** and see the months and interest you save.
+- **Estimate insurance**, always kept apart from the loan.
+- **Follow prices.** Each change found by the daily refresh is recorded.
+- **Share a simulation** with a link. It holds only the numbers, with no account or personal data. The link works for anyone who can reach your copy of the app.
+
+| Compare cars | Calculate a loan (dark mode) |
 |---|---|
-| ![Comparison](docs/screenshots/compare.png) | ![Calculator](docs/screenshots/calculator-dark.png) |
+| ![Three cars side by side](docs/screenshots/compare.png) | ![Loan calculator](docs/screenshots/calculator-dark.png) |
+
+## How it works
+
+```mermaid
+flowchart LR
+    source[Clasificados BG] --> etl[Daily ETL] --> db[(PostgreSQL)] --> api[FastAPI] --> web[React app]
+```
+
+Once a day, a data pipeline reads the public listing, checks it and saves it in a database. The app reads only from that database, so using it never sends requests to the source.
 
 ## Run it
 
-You need Docker.
+There is no public demo: the app runs on your own computer. You need Docker.
 
 ```sh
 git clone https://github.com/javiergilmr/panama-auto-finance-simulator.git
@@ -59,6 +83,13 @@ There are no emails or push notifications: the notice is only visible inside the
 
 To try again without waiting: `docker compose exec etl python -m pipelines run`.
 
+## Limits
+
+- The listing is filtered to cars of up to $25,000.
+- The source does not publish the model year, so the app does not show one.
+- Loans use fixed payments. Bank fees, taxes and promotions are not included.
+- Price history starts on the day you first run the app.
+
 ## Engineering highlights
 
 **The source shuffles its results.** Reading its two pages once returned 49 cards but only 39 different vehicles: a fifth of the catalog was missing and nothing had failed. The pipeline counts what it should find, reads the listing through its type filters, repeats when needed, and reports the run as incomplete if anything is still missing. An incomplete run never removes vehicles.
@@ -78,11 +109,6 @@ To try again without waiting: `docker compose exec etl python -m pipelines run`.
 | Pipeline | HTTPX, BeautifulSoup |
 | Data | PostgreSQL 17 |
 | Delivery | Docker Compose, nginx, GitHub Actions |
-
-```mermaid
-flowchart LR
-    source[Clasificados BG] --> etl[Daily ETL] --> db[(PostgreSQL)] --> api[FastAPI] --> web[React app]
-```
 
 ## Tests
 
