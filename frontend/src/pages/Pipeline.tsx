@@ -1,10 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, CircleX, LoaderCircle, TriangleAlert } from "lucide-react";
-import { Badge, Card, EmptyState, PageTitle, Query, SectionTitle, Stat, type Tone } from "../components/ui";
+import {
+  Badge,
+  Card,
+  cx,
+  EmptyState,
+  PageTitle,
+  Query,
+  SectionTitle,
+  Stat,
+  type Tone,
+} from "../components/ui";
+import { useEtlStatus } from "../hooks/useData";
 import { useSettings, useT } from "../hooks/useSettings";
-import { api } from "../services/api";
-import type { EtlRun } from "../types/api";
-import { dateTime } from "../utils/format";
+import type { EtlRun, EtlStatus } from "../types/api";
+import { dateTime, dateTimeEnd } from "../utils/format";
 
 function RunStatus({ status }: { status: EtlRun["status"] }) {
   const t = useT();
@@ -22,14 +31,86 @@ function RunStatus({ status }: { status: EtlRun["status"] }) {
   );
 }
 
+/** Says in one sentence whether the prices are up to date and, if not, what happened. */
+function Health({ status }: { status: EtlStatus }) {
+  const t = useT();
+  const { lang } = useSettings();
+  const when = status.catalog_updated_at && dateTimeEnd(status.catalog_updated_at, lang);
+  const cause = {
+    unreachable: t(
+      "No se pudo abrir el enlace de Clasificados BG: el sitio puede estar caído o la dirección cambió.",
+      "The Clasificados BG link could not be opened: the site may be down or the address changed.",
+    ),
+    denied: t(
+      "Clasificados BG no permitió la lectura automática.",
+      "Clasificados BG did not allow automated reading.",
+    ),
+    layout: t(
+      "El enlace abre, pero la página cambió y ya no se puede leer. Hay que ajustar el código.",
+      "The link opens, but the page changed and can no longer be read. The code needs an update.",
+    ),
+    other: t(
+      "Ocurrió un error inesperado. El detalle está en el registro del proceso.",
+      "An unexpected error happened. The details are in the process log.",
+    ),
+  }[status.failure_cause ?? "other"];
+  const kept = when
+    ? t(`Sigues viendo los precios del ${when}`, `You still see the prices from ${when}`)
+    : t("Todavía no hay precios guardados.", "There are no saved prices yet.");
+  const retry = t("Se reintenta cada hora.", "It is retried every hour.");
+  const [look, Icon, title, text]: [string, typeof CircleCheck, string, string] = {
+    ok: [
+      "bg-success-soft text-success-ink",
+      CircleCheck,
+      t("Los datos están actualizados", "The data is up to date"),
+      t(`Última lectura: ${when}`, `Last read: ${when}`),
+    ] as [string, typeof CircleCheck, string, string],
+    partial: [
+      "bg-warning-soft text-warning-ink",
+      TriangleAlert,
+      t("La última lectura quedó incompleta", "The latest read was incomplete"),
+      t(
+        "Los autos leídos se actualizaron y ninguno se retiró.",
+        "The vehicles that were read are updated and none was withdrawn.",
+      ),
+    ] as [string, typeof CircleCheck, string, string],
+    stale: [
+      "bg-warning-soft text-warning-ink",
+      TriangleAlert,
+      t("Los datos no están al día", "The data is out of date"),
+      t(
+        `La última lectura es del ${when} Si la app estuvo apagada, se actualizará en unos minutos.`,
+        `The last read was on ${when} If the app was off, it will refresh in a few minutes.`,
+      ),
+    ] as [string, typeof CircleCheck, string, string],
+    failed: [
+      "bg-danger-soft text-danger-ink",
+      CircleX,
+      t("La última actualización falló", "The latest refresh failed"),
+      `${cause} ${kept} ${retry}`,
+    ] as [string, typeof CircleCheck, string, string],
+    pending: [
+      "bg-primary-soft text-primary-ink",
+      LoaderCircle,
+      t("Preparando la primera lectura", "Preparing the first read"),
+      t("Tarda unos dos minutos.", "It takes about two minutes."),
+    ] as [string, typeof CircleCheck, string, string],
+  }[status.refresh_state];
+  return (
+    <section data-testid="health" className={cx("flex gap-3 rounded-xl p-5", look)}>
+      <Icon className="size-6 shrink-0" aria-hidden />
+      <div>
+        <h2 className="font-semibold">{title}</h2>
+        <p className="mt-1 text-sm">{text}</p>
+      </div>
+    </section>
+  );
+}
+
 export default function Pipeline() {
   const t = useT();
   const { lang } = useSettings();
-  const query = useQuery({
-    queryKey: ["etl"],
-    queryFn: ({ signal }) => api.etlStatus(signal),
-    refetchInterval: (q) => (q.state.data?.last_run?.status === "RUNNING" ? 5000 : false),
-  });
+  const query = useEtlStatus();
   return (
     <>
       <PageTitle title={t("De dónde salen los datos", "Where the data comes from")}>
@@ -50,6 +131,7 @@ export default function Pipeline() {
           }
           return (
             <div className="grid gap-5">
+              <Health status={status} />
               <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Stat
                   label={t("Última actualización válida", "Last valid refresh")}

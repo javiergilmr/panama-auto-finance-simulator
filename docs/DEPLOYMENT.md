@@ -57,6 +57,6 @@ Without `ADMIN_API_KEY` these endpoints answer 503.
 4. Use a strong `POSTGRES_PASSWORD` and `ADMIN_API_KEY` from your platform's secret store.
 5. Set `CORS_ORIGINS` to your domain.
 6. Back up the `db-data` volume, for example with a daily `pg_dump`. Price history cannot be downloaded again.
-7. Alert when `is_stale` is true in `GET /api/v1/etl/status`.
+7. Alert when `refresh_state` in `GET /api/v1/etl/status` is `failed` or `stale`.
 
 Migrations run automatically before the API starts.

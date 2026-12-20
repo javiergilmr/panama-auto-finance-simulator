@@ -46,6 +46,9 @@ export const dateTime = (iso: string, lang: Lang) =>
     timeZone: "America/Panama",
   });
 
+/** Date and time closing a sentence; Spanish "a. m." already brings the period. */
+export const dateTimeEnd = (iso: string, lang: Lang) => dateTime(iso, lang).replace(/\.?$/, ".");
+
 /** Parses what a person types in a number field; `null` when it is not a number. */
 export function parseNumber(text: string): number | null {
   const clean = text.replace(/[\s,$%]/g, "");

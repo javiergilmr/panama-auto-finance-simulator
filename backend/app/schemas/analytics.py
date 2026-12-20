@@ -4,6 +4,9 @@ from typing import Literal
 from app.schemas.common import JsonDecimal, Schema
 from app.schemas.vehicle import PriceChangeOut
 
+RefreshState = Literal["pending", "ok", "partial", "failed", "stale"]
+FailureCause = Literal["unreachable", "denied", "layout", "other"]
+
 
 class Kpis(Schema):
     vehicles: int
@@ -81,7 +84,8 @@ class QualityErrorOut(Schema):
 
 class EtlStatus(Schema):
     catalog_updated_at: datetime | None
-    is_stale: bool
+    refresh_state: RefreshState
+    failure_cause: FailureCause | None
     data_source: Literal["bgeneral", "synthetic"] | None
     active_vehicles: int
     inactive_vehicles: int

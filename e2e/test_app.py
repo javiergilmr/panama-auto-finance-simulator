@@ -198,6 +198,38 @@ def test_language_and_theme_persist(page: Page):
     expect(page.locator("html")).to_have_attribute("lang", "en")
 
 
+def show_status(page: Page, **changes):
+    """Serve the real status response with some fields changed."""
+
+    def handle(route):
+        response = route.fetch()
+        route.fulfill(response=response, json=response.json() | changes)
+
+    page.route("**/api/v1/etl/status", handle)
+
+
+def test_failed_refresh_warns_on_every_page(page: Page):
+    show_status(page, data_source="bgeneral", refresh_state="failed", failure_cause="unreachable")
+    page.goto("/calculator")
+    notice = page.get_by_test_id("data-notice")
+    expect(notice).to_contain_text("La última actualización falló")
+    notice.get_by_role("link", name="Ver detalles").click()
+    health = page.get_by_test_id("health")
+    expect(health).to_contain_text("La última actualización falló")
+    expect(health).to_contain_text("la dirección cambió")
+    expect(health).to_contain_text("Sigues viendo los precios del")
+    expect(notice).to_have_count(0)
+
+
+def test_fresh_data_is_confirmed_without_a_warning(page: Page):
+    show_status(page, data_source="bgeneral")
+    page.goto("/pipeline")
+    expect(page.get_by_test_id("health")).to_contain_text("Los datos están actualizados")
+    page.goto("/")
+    expect(page.get_by_text("Precio promedio", exact=True)).to_be_visible()
+    expect(page.get_by_test_id("data-notice")).to_have_count(0)
+
+
 def test_server_failure_is_explained(page: Page, no_console_errors):
     page.route("**/api/v1/financing/compare", lambda route: route.fulfill(status=503, body="{}"))
     page.goto("/compare")

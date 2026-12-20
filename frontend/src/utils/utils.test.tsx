@@ -5,7 +5,7 @@ import { NumberField } from "../components/ui";
 import { buildLoan, pickVehicle } from "../hooks/useData";
 import { DEFAULTS, restore, SettingsProvider, useSettings } from "../hooks/useSettings";
 import type { Scenario, Vehicle } from "../types/api";
-import { money, parseNumber, price, priceTicks } from "./format";
+import { dateTimeEnd, money, parseNumber, price, priceTicks } from "./format";
 import { simulationFromScenario } from "./scenario";
 
 // Synthetic vehicles: not market data.
@@ -31,6 +31,14 @@ describe("format", () => {
     ["abc", null],
     ["1e5", null],
   ])("parses %j", (text, expected) => expect(parseNumber(text)).toBe(expected));
+});
+
+describe("dateTimeEnd", () => {
+  it("ends with exactly one period in both languages", () => {
+    for (const lang of ["es", "en"] as const) {
+      expect(dateTimeEnd("2026-12-19T05:17:10Z", lang)).toMatch(/[^.]\.$/);
+    }
+  });
 });
 
 describe("priceTicks", () => {

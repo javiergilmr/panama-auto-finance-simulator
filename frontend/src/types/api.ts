@@ -201,7 +201,8 @@ export interface EtlRun {
 
 export interface EtlStatus {
   catalog_updated_at: string | null;
-  is_stale: boolean;
+  refresh_state: "pending" | "ok" | "partial" | "failed" | "stale";
+  failure_cause: "unreachable" | "denied" | "layout" | "other" | null;
   data_source: "bgeneral" | "synthetic" | null;
   active_vehicles: number;
   inactive_vehicles: number;

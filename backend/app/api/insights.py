@@ -17,6 +17,7 @@ from app.schemas.financing import Conditions, InsuranceRateOut
 from app.schemas.vehicle import VehicleFilters
 from app.services.analytics import build_overview
 from app.services.financing import monthly_insurance
+from app.services.refresh import refresh_state
 
 router = APIRouter()
 
@@ -56,12 +57,14 @@ def etl_status(db: Db) -> EtlStatus:
     runs = repo.recent_runs(db)
     valid = repo.last_valid_run(db)
     updated_at = valid.finished_at if valid else None
-    max_age = timedelta(hours=get_settings().etl_interval_hours * 2)
+    interval = timedelta(hours=get_settings().etl_interval_hours)
+    state, cause = refresh_state(runs, updated_at, datetime.now(UTC), interval)
     finished = next((r for r in runs if r.status != "RUNNING"), None)
     errors = repo.quality_errors(db, finished.run_id) if finished else []
     return EtlStatus(
         catalog_updated_at=updated_at,
-        is_stale=updated_at is None or datetime.now(UTC) - updated_at > max_age,
+        refresh_state=state,
+        failure_cause=cause,
         data_source=valid.data_source if valid else None,
         active_vehicles=repo.count_vehicles(db, VehicleFilters()),
         inactive_vehicles=repo.count_vehicles(db, VehicleFilters(status="inactive")),

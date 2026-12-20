@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import {
   Calculator,
   Car,
@@ -15,9 +14,9 @@ import {
 } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { useEtlStatus } from "../hooks/useData";
 import { useSettings, useT } from "../hooks/useSettings";
-import { api } from "../services/api";
-import { dateTime } from "../utils/format";
+import { dateTimeEnd } from "../utils/format";
 import { cx, Loading } from "./ui";
 
 const NAV = [
@@ -34,25 +33,44 @@ const NAV = [
 function DataNotice() {
   const t = useT();
   const { lang } = useSettings();
-  const { data } = useQuery({ queryKey: ["etl"], queryFn: ({ signal }) => api.etlStatus(signal) });
-  if (!data?.catalog_updated_at) return null;
-  const when = dateTime(data.catalog_updated_at, lang);
+  const { pathname } = useLocation();
+  const { data } = useEtlStatus();
+  if (!data) return null;
+  const { refresh_state: state, catalog_updated_at: updated } = data;
+  const synthetic = data.data_source === "synthetic";
+  const when = updated && dateTimeEnd(updated, lang);
   let message: string;
-  if (data.data_source === "synthetic") {
+  if (synthetic) {
     message = t(
       "Datos sintéticos de demostración: no son precios reales del mercado.",
       "Synthetic demo data: these are not real market prices.",
     );
-  } else if (data.is_stale) {
+  } else if (pathname === "/pipeline") {
+    return null; // that page explains it in full
+  } else if (state === "failed" && when) {
     message = t(
-      `La fuente no se ha podido actualizar. Ves el último catálogo válido, del ${when}.`,
-      `The source could not be refreshed. This is the last valid catalog, from ${when}.`,
+      `La última actualización falló. Ves los precios del ${when}`,
+      `The latest refresh failed. These prices are from ${when}`,
     );
+  } else if (state === "failed") {
+    message = t("No se pudo leer el catálogo.", "The catalog could not be read.");
+  } else if (state === "stale") {
+    message = t(`Los precios son del ${when}`, `These prices are from ${when}`);
   } else return null;
   return (
-    <p className="flex items-center gap-2 bg-warning-soft px-4 py-2 text-sm font-medium text-warning-ink sm:px-8">
+    <p
+      data-testid="data-notice"
+      className="flex items-center gap-2 bg-warning-soft px-4 py-2 text-sm font-medium text-warning-ink sm:px-8"
+    >
       <TriangleAlert className="size-4 shrink-0" aria-hidden />
-      {message}
+      <span>
+        {message}{" "}
+        {!synthetic && (
+          <Link to="/pipeline" className="underline">
+            {t("Ver detalles", "See details")}
+          </Link>
+        )}
+      </span>
     </p>
   );
 }

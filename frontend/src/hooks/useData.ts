@@ -26,6 +26,14 @@ export const useCatalog = () =>
 export const useInsuranceRates = () =>
   useQuery({ queryKey: ["insurance"], queryFn: ({ signal }) => api.insuranceRates(signal) });
 
+/** Catalog health. Asked again by itself, so a page left open also notices a failure. */
+export const useEtlStatus = () =>
+  useQuery({
+    queryKey: ["etl"],
+    queryFn: ({ signal }) => api.etlStatus(signal),
+    refetchInterval: (q) => (q.state.data?.last_run?.status === "RUNNING" ? 5_000 : 300_000),
+  });
+
 /** The chosen vehicle; Kia Sonet by default, or the cheapest one if it is no longer listed. */
 export function pickVehicle(catalog: Vehicle[], id: number | null): Vehicle | undefined {
   return (

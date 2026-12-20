@@ -35,13 +35,37 @@ docker compose up -d --build
 
 Open http://localhost:8080. The first catalog load takes about two minutes. API documentation is at http://localhost:8000/docs.
 
+## If the source stops working
+
+The catalog depends on one public page, which can go offline, move or change its design at any time.
+
+**What the app does on its own**
+
+- Keeps the last valid catalog. A failed read never deletes or withdraws vehicles.
+- Tries again every hour while the app is running.
+- Shows a yellow notice on every page from the **first** failed refresh, with the date of the prices on screen. It also appears when the catalog is more than 48 hours old, for example after the computer was off.
+- Explains the cause on the **Data Pipeline** page ("Fuente de datos"), which also confirms in green when the data is up to date.
+
+There are no emails or push notifications: the notice is only visible inside the app.
+
+**What needs a person**
+
+| Cause shown | What to do |
+|---|---|
+| The link could not be opened | Open it in a browser. If the address changed, set the new one as `SOURCE_URL` in `.env` and run `docker compose up -d` |
+| The page changed | Update the selectors in `pipelines/extract/parser.py` |
+| Automated reading was not allowed | Stop the refresh with `docker compose stop etl`. Do not work around it |
+| Unexpected error | Read `docker compose logs etl` |
+
+To try again without waiting: `docker compose exec etl python -m pipelines run`.
+
 ## Engineering highlights
 
 **The source shuffles its results.** Reading its two pages once returned 49 cards but only 39 different vehicles: a fifth of the catalog was missing and nothing had failed. The pipeline counts what it should find, reads the listing through its type filters, repeats when needed, and reports the run as incomplete if anything is still missing. An incomplete run never removes vehicles.
 
 **Exact money.** Amounts are `Decimal` in Python and `NUMERIC` in PostgreSQL. Payments are rounded to the cent each month and totals are added from those rows, so the summary always matches the schedule. Tests check the invariants over 160 combinations of price, rate and term.
 
-**Failure keeps the last good catalog.** If the site is offline, refuses access or changes its layout, the app keeps working with the previous data and says how old it is.
+**Failure keeps the last good catalog.** If the site is offline, refuses access or changes its layout, the app keeps working with the previous data and warns from the first failure. See [If the source stops working](#if-the-source-stops-working).
 
 **Polite extraction.** One request per second, bounded retries, robots.txt checked on each run, no evasion, and no reuse of the publisher's images.
 
