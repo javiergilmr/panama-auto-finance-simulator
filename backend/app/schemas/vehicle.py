@@ -44,15 +44,12 @@ class VehicleOut(Schema):
     version: str | None
     vehicle_type: str | None = Field(description="Normalized type code")
     vehicle_type_name: str | None
-    source_type_label: str | None = Field(description="Type exactly as the source labels it")
     price_usd: JsonDecimal
     fuel_type: str | None
     transmission: str | None
     passengers: int | None
     doors: int | None
     dealership: str | None
-    image_url: str | None
-    source_url: str
     availability: str | None
     first_seen_at: datetime
     extracted_at: datetime

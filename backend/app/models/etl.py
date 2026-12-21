@@ -8,14 +8,11 @@ class EtlExecutionLog(Base):
     __tablename__ = "etl_execution_logs"
     __table_args__ = (
         CheckConstraint("status IN ('RUNNING','SUCCESS','PARTIAL','FAILED')", name="status"),
-        CheckConstraint("data_source IN ('bgeneral','synthetic')", name="data_source"),
     )
 
     run_id: Mapped[int] = mapped_column(primary_key=True)
     status: Mapped[str] = mapped_column(String(10), index=True)
     trigger: Mapped[str] = mapped_column(String(20))
-    data_source: Mapped[str] = mapped_column(String(20))
-    source_url: Mapped[str] = mapped_column(String(500))
     started_at: Mapped[Timestamp] = mapped_column(index=True)
     finished_at: Mapped[Timestamp | None]
     expected_count: Mapped[int | None]
@@ -25,7 +22,6 @@ class EtlExecutionLog(Base):
     new_count: Mapped[int] = mapped_column(default=0)
     price_change_count: Mapped[int] = mapped_column(default=0)
     deactivated_count: Mapped[int] = mapped_column(default=0)
-    request_count: Mapped[int] = mapped_column(default=0)
     message: Mapped[str | None] = mapped_column(Text)
 
 

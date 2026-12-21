@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     host: true,
-    proxy: { "/api": env.API_PROXY_TARGET ?? "http://localhost:8000" },
+    proxy: { "/api": env.API_PROXY_TARGET ?? "http://localhost:8080" },
   },
   test: { environment: "jsdom", globals: true },
 });

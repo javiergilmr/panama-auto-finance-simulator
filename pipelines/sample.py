@@ -1,17 +1,12 @@
-"""Synthetic catalog for demos, CI and end-to-end tests. These are NOT market prices."""
+"""A small fixed catalog for automated tests. Fictional, like everything in this project."""
 
 import json
 from pathlib import Path
 
-from app.core.database import get_session_factory
-from app.models import Vehicle
-from sqlalchemy import exists, select
-
-from pipelines.extract.parser import RawVehicle
+from pipelines.extract.records import RawVehicle
 from pipelines.runner import run_pipeline
 
-SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample" / "synthetic_catalog.json"
-PREFIX = "synthetic-"
+SAMPLE_FILE = Path(__file__).parent.parent / "data" / "sample" / "test_catalog.json"
 
 
 def load_sample() -> list[RawVehicle]:
@@ -19,8 +14,5 @@ def load_sample() -> list[RawVehicle]:
     return [RawVehicle(**row) for row in rows]
 
 
-def seed_synthetic() -> int:
-    with get_session_factory()() as db:
-        if db.scalar(select(exists().where(Vehicle.source_slug.not_like(f"{PREFIX}%")))):
-            raise SystemExit("Refusing to load synthetic data: this database has real vehicles.")
-    return run_pipeline(trigger="seed", synthetic=load_sample())
+def seed_sample() -> int:
+    return run_pipeline("seed", load_sample())

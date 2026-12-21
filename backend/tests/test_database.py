@@ -18,7 +18,6 @@ def make_vehicle(db, **changes) -> Vehicle:
     db.flush()
     values = {
         "source_slug": "a",
-        "source_url": "https://example.com/a",
         "brand_id": brand.brand_id,
         "model": "One",
         "price_usd": 10000,
@@ -63,9 +62,9 @@ def test_slug_is_unique(db):
     with pytest.raises(IntegrityError):
         db.execute(
             text(
-                "INSERT INTO dim_vehicle (source_slug, source_url, brand_id, model, price_usd,"
+                "INSERT INTO dim_vehicle (source_slug, brand_id, model, price_usd,"
                 " first_seen_at, extracted_at, last_seen_at)"
-                " SELECT source_slug, source_url, brand_id, model, price_usd,"
+                " SELECT source_slug, brand_id, model, price_usd,"
                 " first_seen_at, extracted_at, last_seen_at FROM dim_vehicle"
             )
         )

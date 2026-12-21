@@ -3,6 +3,7 @@ import {
   Car,
   ChartLine,
   Database,
+  Info,
   LayoutDashboard,
   Menu,
   Moon,
@@ -27,9 +28,10 @@ const NAV = [
   { to: "/insurance", icon: ShieldCheck, es: "Seguro", en: "Insurance" },
   { to: "/history", icon: ChartLine, es: "Historial de precios", en: "Price History" },
   { to: "/pipeline", icon: Database, es: "Fuente de datos", en: "Data Pipeline" },
+  { to: "/about", icon: Info, es: "Acerca de", en: "About" },
 ];
 
-/** Warns when the catalog is synthetic or could not be refreshed. Silent otherwise. */
+/** Says the catalog is fictional, or warns first when it could not be refreshed. */
 function DataNotice() {
   const t = useT();
   const { lang } = useSettings();
@@ -37,16 +39,14 @@ function DataNotice() {
   const { data } = useEtlStatus();
   if (!data) return null;
   const { refresh_state: state, catalog_updated_at: updated } = data;
-  const synthetic = data.data_source === "synthetic";
   const when = updated && dateTimeEnd(updated, lang);
+  const problem = pathname !== "/pipeline" && (state === "failed" || state === "stale");
   let message: string;
-  if (synthetic) {
+  if (!problem) {
     message = t(
-      "Datos sintéticos de demostración: no son precios reales del mercado.",
-      "Synthetic demo data: these are not real market prices.",
+      "Catálogo ficticio de demostración: marcas, modelos y precios inventados.",
+      "Fictional demo catalog: brands, models and prices are made up.",
     );
-  } else if (pathname === "/pipeline") {
-    return null; // that page explains it in full
   } else if (state === "failed" && when) {
     message = t(
       `La última actualización falló. Ves los precios del ${when}`,
@@ -54,9 +54,9 @@ function DataNotice() {
     );
   } else if (state === "failed") {
     message = t("No se pudo leer el catálogo.", "The catalog could not be read.");
-  } else if (state === "stale") {
+  } else {
     message = t(`Los precios son del ${when}`, `These prices are from ${when}`);
-  } else return null;
+  }
   return (
     <p
       data-testid="data-notice"
@@ -65,7 +65,7 @@ function DataNotice() {
       <TriangleAlert className="size-4 shrink-0" aria-hidden />
       <span>
         {message}{" "}
-        {!synthetic && (
+        {problem && (
           <Link to="/pipeline" className="underline">
             {t("Ver detalles", "See details")}
           </Link>
@@ -180,8 +180,8 @@ export function Layout() {
         <footer className="border-t border-line px-4 py-5 text-sm text-muted sm:px-8">
           <p className="max-w-4xl">
             {t(
-              "Simulador independiente. No es una herramienta oficial de Banco General ni está afiliado al banco. Las tasas, los seguros y los resultados son referenciales; no son una cotización ni una oferta de crédito.",
-              "Independent simulator. It is not an official Banco General tool and is not affiliated with the bank. Rates, insurance and results are estimates, not a quote or credit offer.",
+              "Proyecto personal de demostración con datos ficticios. Las tasas, los seguros y los resultados son referenciales; no son una cotización ni una oferta de crédito.",
+              "Personal demo project with fictional data. Rates, insurance and results are estimates, not a quote or credit offer.",
             )}
           </p>
         </footer>

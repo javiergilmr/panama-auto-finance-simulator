@@ -13,30 +13,26 @@ def run(status, message=None):
     return EtlExecutionLog(status=status, message=message)
 
 
-OK, RUNNING = run("SUCCESS"), run("RUNNING")
-DOWN = run("FAILED", "SourceError: The source answered 404 for https://x")
+OK, RUNNING, FAILED = run("SUCCESS"), run("RUNNING"), run("FAILED", "ValueError: x")
 
 
 @pytest.mark.parametrize(
     ("runs", "updated_at", "expected"),
     [
-        ([], None, ("pending", None)),
-        ([RUNNING], None, ("pending", None)),
-        ([OK], FRESH, ("ok", None)),
-        ([RUNNING, OK], FRESH, ("ok", None)),
-        ([run("PARTIAL"), OK], FRESH, ("partial", None)),
-        ([OK], OLD, ("stale", None)),
+        ([], None, "pending"),
+        ([RUNNING], None, "pending"),
+        ([OK], FRESH, "ok"),
+        ([RUNNING, OK], FRESH, "ok"),
+        ([run("PARTIAL"), OK], FRESH, "partial"),
+        ([OK], OLD, "stale"),
         # The first failure is reported even though the catalog is still recent.
-        ([DOWN, OK], FRESH, ("failed", "unreachable")),
-        ([RUNNING, DOWN, OK], FRESH, ("failed", "unreachable")),
-        ([DOWN], None, ("failed", "unreachable")),
-        ([OK, DOWN], FRESH, ("ok", None)),
-        ([run("FAILED", "AccessDenied: 403"), OK], FRESH, ("failed", "denied")),
-        ([run("FAILED", "SourceStructureError: x"), OK], FRESH, ("failed", "layout")),
-        ([run("FAILED", "KeyError: 'x'"), OK], FRESH, ("failed", "other")),
-        # Turning the computer off is not a problem with the source.
-        ([run("FAILED", "Interrupted"), OK], FRESH, ("ok", None)),
-        ([RUNNING, run("FAILED", "Interrupted"), DOWN], FRESH, ("failed", "unreachable")),
+        ([FAILED, OK], FRESH, "failed"),
+        ([RUNNING, FAILED, OK], FRESH, "failed"),
+        ([FAILED], None, "failed"),
+        ([OK, FAILED], FRESH, "ok"),
+        # Stopping the server is not a problem with the data.
+        ([run("FAILED", "Interrupted"), OK], FRESH, "ok"),
+        ([RUNNING, run("FAILED", "Interrupted"), FAILED], FRESH, "failed"),
     ],
 )
 def test_refresh_state(runs, updated_at, expected):

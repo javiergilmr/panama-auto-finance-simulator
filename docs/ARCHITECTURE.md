@@ -2,67 +2,61 @@
 
 ```mermaid
 flowchart LR
-    source["Clasificados BG<br/>(public site)"]
-    subgraph compose[Docker Compose]
-        etl["etl<br/>daily scheduler"]
-        db[("db<br/>PostgreSQL 17")]
-        api["api<br/>FastAPI"]
-        web["web<br/>nginx + React build"]
+    market["Fictional market<br/>publishes daily at 6:00"]
+    subgraph app[One container]
+        schedule["Scheduler thread<br/>checks every 10 minutes"]
+        pipeline["Pipeline<br/>normalize, validate, load"]
+        api["FastAPI<br/>/api/v1"]
+        web["React app<br/>static files"]
     end
+    db[("PostgreSQL")]
     browser[Browser]
-    admin[Administrator]
-    source -- "HTML, one request per second" --> etl
-    etl -- upsert --> db
-    api -- read --> db
+    market --> schedule --> pipeline --> db
+    api --> db
     browser --> web
-    web -- "/api/*" --> api
-    admin -- "API key, port 8000 only" --> api
+    browser --> api
 ```
 
-Users never cause traffic to the source: the API reads only from PostgreSQL.
+Locally, Docker Compose runs the container and PostgreSQL. On Render, `render.yaml` runs the same image as a free web service with a free database.
 
-## Catalog refresh
+## Daily refresh
 
 ```mermaid
 flowchart TD
-    A[Check robots.txt] --> B[Walk the full listing:<br/>cards counted = expected total]
-    B --> C[Read each vehicle-type listing]
-    C --> D{All vehicles seen?}
-    D -- no --> E[Walk again, up to 8 passes] --> D
-    D -- yes --> F[Fetch vehicle pages<br/>not read in the last 7 days]
-    F --> G[Normalize and validate]
-    G --> H[Upsert and record price changes]
-    H --> I{Complete and<br/>not a suspicious drop?}
-    I -- yes --> J[Deactivate missing vehicles<br/>SUCCESS]
-    I -- no --> K[Deactivate nothing<br/>PARTIAL]
-    B -- "offline or new layout" --> L[Keep the last catalog<br/>FAILED]
+    A[Find the oldest published day not loaded yet] --> B{Any?}
+    B -- no --> Z[Wait ten minutes]
+    B -- yes --> C[Ask the market for that day's catalog]
+    C --> D[Normalize and validate every record]
+    D --> E{Empty or mostly invalid?}
+    E -- yes --> F[Keep the last catalog<br/>FAILED, retry in an hour]
+    E -- no --> G[Upsert vehicles and record price changes]
+    G --> H{Sharp drop in vehicles?}
+    H -- yes --> I[Deactivate nothing<br/>PARTIAL]
+    H -- no --> J[Deactivate missing vehicles<br/>SUCCESS]
+    J --> A
+    I --> A
 ```
 
-Loading happens in one transaction, and a PostgreSQL advisory lock prevents two refreshes at once.
+Each run is dated at the market's publication time, so the price history keeps real dates even when several days are loaded at once. Loading happens in one transaction, and a PostgreSQL advisory lock prevents two refreshes at once.
 
 ## Decisions
 
-**Measure completeness instead of assuming it.** The source returns results in random order on every request. In a test, its two pages held 49 cards but only 39 distinct vehicles, so a normal crawler would lose a fifth of the catalog without any error. The type filters avoid the problem, because each fits on one page, and they also supply the vehicle type, which the cards omit.
+**A fictional market instead of real listings.** The demo is public. Invented brands, models and prices keep it free of anyone else's content while the pipeline, the history and the dashboards behave as they would with real data. The market publishes imperfect records on purpose (a brand written in capitals, missing seats or dealership) so the normalization and validation steps have work to do.
 
-**No headless browser for extraction.** The HTML is rendered on the server. HTTPX and BeautifulSoup do the job with less load on the source.
+**A deterministic market.** Randomness is seeded with each vehicle and week, so the catalog of any day is always the same. The history can be rebuilt at any time, tests can check it, and losing the database loses nothing.
+
+**One container.** The API serves the built React app and runs the scheduler in a thread. A free Render web service is enough, and there is only one thing to deploy. The cost is a single process: the rate limiter and the scheduler live in memory, so the app must run with one worker.
 
 **One implementation of the loan math.** The backend calculates everything with `Decimal`. The frontend asks for results after a 250 ms pause in typing. A copy in TypeScript would respond slightly faster but would be a second formula to keep correct.
 
-**Totals come from the schedule.** Each row is rounded to the cent and totals add those rows, so the summary, the table and the chart always agree. `payment x months` would differ by some cents.
+**Totals come from the schedule.** Each row is rounded to the cent and totals add those rows, so the summary, the table and the chart always agree. `payment × months` would differ by some cents.
 
 **Price history stores changes, not snapshots.** A new row is written only when a price differs, which keeps the table small and makes "what changed" a direct query.
-
-**The scheduler is a small loop, not Airflow or Celery.** There is one daily job. It reads the last run from the database, so restarts do not cause extra runs.
-
-**Images are not reused.** The source reserves all rights, so the pipeline drops image URLs unless `STORE_IMAGE_URLS=true`. Each vehicle links to its original page.
-
-**Source labels are kept.** The bank lists some hatchbacks (Kia Picanto, Hyundai Grand i10 HB) as sedans. The app shows what is published, and the insurance premium can be edited by the user. "Camioneta" is mapped to SUV, with the original label stored next to it.
 
 **Saved scenarios are anonymous.** Sharing a simulation stores only its numbers under a random UUID. There are no accounts and no personal data.
 
 ## Known limits
 
-- The configured source URL has a $25,000 price filter. A vehicle whose price rises above it disappears from the catalog and is marked as withdrawn. Set `SOURCE_URL` to change it.
-- Rate limits are kept in memory, per API process. Running several API replicas needs a shared store such as Redis.
-- The published prices are "from" prices. Some vehicle pages mention a version in their description, but the pipeline does not read it yet, so `version` is empty.
-- If the site changes its layout, the refresh fails safely but needs a code change in `pipelines/extract/parser.py`.
+- On Render's free plan the service sleeps after 15 minutes without visits and takes about a minute to wake. The missing days load as soon as it starts.
+- Render's free PostgreSQL expires after 30 days. Because the data is rebuilt on start, a new database is enough; see `docs/DEPLOYMENT.md`.
+- Behind Render's proxy the API trusts the forwarded client address, which a client can forge. The rate limit is a courtesy, not a defense.

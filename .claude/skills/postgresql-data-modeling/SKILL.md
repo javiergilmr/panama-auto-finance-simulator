@@ -12,7 +12,7 @@ description: Schema conventions and migration steps. Use when changing tables, c
 
 # Changing the schema
 1. Edit the model.
-2. Generate the migration with the source mounted:
-   `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm migrate alembic -c backend/alembic.ini revision --autogenerate -m "message"`
+2. Generate the migration with the code mounted:
+   `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm app alembic -c backend/alembic.ini revision --autogenerate -m "message"`
 3. Read and correct the generated file. Never edit a migration that has been released.
-4. Run `scripts/test-backend.sh` and update the diagram in `docs/DATA_MODEL.md`.
+4. Run `sh scripts/test-backend.sh` and update the diagram in `docs/DATA_MODEL.md`.

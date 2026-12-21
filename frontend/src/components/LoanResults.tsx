@@ -70,8 +70,8 @@ export function InsuranceCard({ type }: { type: string | null }) {
             return (
               <p className="mt-2 text-sm">
                 {t(
-                  "La fuente no publica el tipo de este auto, así que no hay estimado.",
-                  "The source does not publish this vehicle's type, so there is no estimate.",
+                  "El catálogo no indica el tipo de este auto, así que no hay estimado.",
+                  "The catalog does not give this vehicle's type, so there is no estimate.",
                 )}
               </p>
             );

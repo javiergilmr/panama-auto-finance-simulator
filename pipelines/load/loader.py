@@ -54,24 +54,20 @@ def load_vehicles(
     for r in records:
         values = {
             "source_slug": r.slug,
-            "source_url": r.source_url,
             "brand_id": brands[r.brand],
             "vehicle_type_id": types.get(r.type_code),
             "dealership_id": dealers.get(r.dealership),
             "model": r.model,
-            "source_type_label": r.type_label,
             "price_usd": r.price_usd,
             "fuel_type": r.fuel_type,
+            "transmission": r.transmission,
             "passengers": r.passengers,
             "doors": r.doors,
-            "image_url": r.image_url,
             "availability": r.availability,
             "extracted_at": now,
             "last_seen_at": now,
             "is_active": True,
         }
-        if r.detail_fetched:  # otherwise keep the transmission we already have
-            values |= {"transmission": r.transmission, "detail_extracted_at": now}
         stmt = insert(Vehicle).values(**values, first_seen_at=now)
         vehicle_id = db.scalar(
             stmt.on_conflict_do_update(

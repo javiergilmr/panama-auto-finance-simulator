@@ -14,4 +14,4 @@ description: Conventions for adding or changing API endpoints in this repository
 Money leaves the API as a JSON number through `JsonDecimal`. Impossible loans raise `FinancingError`, which becomes a 422.
 `Literal` integers do not accept query strings; see `_to_int` in `insights.py`.
 
-Run `scripts/test-backend.sh`. API docs: http://localhost:8000/docs
+Run `sh scripts/test-backend.sh`. API docs: http://localhost:8080/docs

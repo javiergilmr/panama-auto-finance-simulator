@@ -11,7 +11,7 @@ import { simulationFromScenario } from "./scenario";
 // Synthetic vehicles: not market data.
 const car = (id: number, brand: string, model: string, usd: number) =>
   ({ vehicle_id: id, brand, model, price_usd: usd }) as Vehicle;
-const catalog = [car(1, "Demo", "A", 15000), car(2, "Kia", "Sonet", 17000), car(3, "Demo", "B", 9000)];
+const catalog = [car(1, "Demo", "A", 15000), car(2, "Altamar", "Faro", 17000), car(3, "Demo", "B", 9000)];
 
 describe("format", () => {
   it("formats dollars", () => {
@@ -53,11 +53,11 @@ describe("priceTicks", () => {
 });
 
 describe("pickVehicle", () => {
-  it("prefers the saved vehicle, then Kia Sonet, then the cheapest", () => {
+  it("prefers the saved vehicle, then Altamar Faro, then the cheapest", () => {
     expect(pickVehicle(catalog, 1)?.vehicle_id).toBe(1);
     expect(pickVehicle(catalog, null)?.vehicle_id).toBe(2);
     expect(pickVehicle(catalog, 99)?.vehicle_id).toBe(2);
-    expect(pickVehicle(catalog.filter((v) => v.brand !== "Kia"), null)?.vehicle_id).toBe(3);
+    expect(pickVehicle(catalog.filter((v) => v.brand !== "Altamar"), null)?.vehicle_id).toBe(3);
     expect(pickVehicle([], null)).toBeUndefined();
   });
 });

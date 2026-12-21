@@ -82,8 +82,12 @@ export default function Overview() {
                   label={t("Cambios de precio", "Price changes")}
                   value={kpis.price_changes}
                   note={t(
-                    `${kpis.new_vehicles} autos nuevos en ${recent_days} días`,
-                    `${kpis.new_vehicles} new vehicles in ${recent_days} days`,
+                    kpis.new_vehicles === 1
+                      ? `1 auto nuevo en ${recent_days} días`
+                      : `${kpis.new_vehicles} autos nuevos en ${recent_days} días`,
+                    kpis.new_vehicles === 1
+                      ? `1 new vehicle in ${recent_days} days`
+                      : `${kpis.new_vehicles} new vehicles in ${recent_days} days`,
                   )}
                 />
               </dl>

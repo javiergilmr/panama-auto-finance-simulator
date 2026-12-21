@@ -36,24 +36,6 @@ function Health({ status }: { status: EtlStatus }) {
   const t = useT();
   const { lang } = useSettings();
   const when = status.catalog_updated_at && dateTimeEnd(status.catalog_updated_at, lang);
-  const cause = {
-    unreachable: t(
-      "No se pudo abrir el enlace de Clasificados BG: el sitio puede estar caído o la dirección cambió.",
-      "The Clasificados BG link could not be opened: the site may be down or the address changed.",
-    ),
-    denied: t(
-      "Clasificados BG no permitió la lectura automática.",
-      "Clasificados BG did not allow automated reading.",
-    ),
-    layout: t(
-      "El enlace abre, pero la página cambió y ya no se puede leer. Hay que ajustar el código.",
-      "The link opens, but the page changed and can no longer be read. The code needs an update.",
-    ),
-    other: t(
-      "Ocurrió un error inesperado. El detalle está en el registro del proceso.",
-      "An unexpected error happened. The details are in the process log.",
-    ),
-  }[status.failure_cause ?? "other"];
   const kept = when
     ? t(`Sigues viendo los precios del ${when}`, `You still see the prices from ${when}`)
     : t("Todavía no hay precios guardados.", "There are no saved prices yet.");
@@ -87,7 +69,7 @@ function Health({ status }: { status: EtlStatus }) {
       "bg-danger-soft text-danger-ink",
       CircleX,
       t("La última actualización falló", "The latest refresh failed"),
-      `${cause} ${kept} ${retry}`,
+      `${t("El detalle está en el registro del proceso.", "The details are in the process log.")} ${kept} ${retry}`,
     ] as [string, typeof CircleCheck, string, string],
     pending: [
       "bg-primary-soft text-primary-ink",
@@ -115,8 +97,8 @@ export default function Pipeline() {
     <>
       <PageTitle title={t("De dónde salen los datos", "Where the data comes from")}>
         {t(
-          "Un proceso automático lee el catálogo público de Clasificados BG una vez al día, lo valida y lo guarda. Usar el simulador no genera consultas a ese sitio.",
-          "An automated process reads the public Clasificados BG catalog once a day, validates it and stores it. Using the simulator sends no requests to that site.",
+          "Un mercado ficticio publica su catálogo cada día a las 6:00 a. m. Un proceso automático lo lee, lo valida y guarda los cambios, igual que haría con datos reales.",
+          "A fictional market publishes its catalog every day at 6:00 a.m. An automated process reads it, validates it and stores the changes, as it would with real data.",
         )}
       </PageTitle>
       <Query query={query} loading="h-96">

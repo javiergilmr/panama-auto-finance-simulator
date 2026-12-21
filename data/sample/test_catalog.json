@@ -1,9 +1,8 @@
 {
-  "_notice": "SYNTHETIC DATA for tests and demos. Not real vehicles, dealers or market prices.",
+  "_notice": "Fixed fictional catalog for automated tests. Not real vehicles, dealers or prices.",
   "vehicles": [
     {
       "slug": "synthetic-alfa-uno",
-      "source_url": "https://example.com/synthetic-alfa-uno",
       "brand": "Demo Alfa",
       "model": "Uno",
       "price": "$10000",
@@ -15,13 +14,10 @@
       "badges": [
         "Entrega inmediata"
       ],
-      "type_code": "sedan",
-      "type_label": "Sedán",
-      "detail_fetched": true
+      "type_code": "sedan"
     },
     {
       "slug": "synthetic-alfa-dos",
-      "source_url": "https://example.com/synthetic-alfa-dos",
       "brand": "Demo Alfa",
       "model": "Dos",
       "price": "$11111",
@@ -31,13 +27,10 @@
       "transmission": "Manual",
       "dealership": "Synthetic Dealer B",
       "badges": [],
-      "type_code": "suv",
-      "type_label": "SUV",
-      "detail_fetched": true
+      "type_code": "suv"
     },
     {
       "slug": "synthetic-alfa-tres",
-      "source_url": "https://example.com/synthetic-alfa-tres",
       "brand": "Demo Alfa",
       "model": "Tres",
       "price": "$12222",
@@ -47,13 +40,10 @@
       "transmission": "Automática",
       "dealership": "Synthetic Dealer A",
       "badges": [],
-      "type_code": "hatchback",
-      "type_label": "Hatchback",
-      "detail_fetched": true
+      "type_code": "hatchback"
     },
     {
       "slug": "synthetic-alfa-max",
-      "source_url": "https://example.com/synthetic-alfa-max",
       "brand": "Demo Alfa",
       "model": "Max",
       "price": "$13333",
@@ -65,13 +55,10 @@
       "badges": [
         "Entrega inmediata"
       ],
-      "type_code": "pickup",
-      "type_label": "Pick up",
-      "detail_fetched": true
+      "type_code": "pickup"
     },
     {
       "slug": "synthetic-beta-city",
-      "source_url": "https://example.com/synthetic-beta-city",
       "brand": "Demo Beta",
       "model": "City",
       "price": "$14444",
@@ -81,13 +68,10 @@
       "transmission": "Automática",
       "dealership": "Synthetic Dealer A",
       "badges": [],
-      "type_code": "mpv",
-      "type_label": "MPV",
-      "detail_fetched": true
+      "type_code": "mpv"
     },
     {
       "slug": "synthetic-beta-trail",
-      "source_url": "https://example.com/synthetic-beta-trail",
       "brand": "Demo Beta",
       "model": "Trail",
       "price": "$15555",
@@ -97,13 +81,10 @@
       "transmission": "Manual",
       "dealership": "Synthetic Dealer B",
       "badges": [],
-      "type_code": "sedan",
-      "type_label": "Sedán",
-      "detail_fetched": true
+      "type_code": "sedan"
     },
     {
       "slug": "synthetic-beta-cargo",
-      "source_url": "https://example.com/synthetic-beta-cargo",
       "brand": "Demo Beta",
       "model": "Cargo",
       "price": "$16666",
@@ -115,13 +96,10 @@
       "badges": [
         "Entrega inmediata"
       ],
-      "type_code": "suv",
-      "type_label": "SUV",
-      "detail_fetched": true
+      "type_code": "suv"
     },
     {
       "slug": "synthetic-gama-eco",
-      "source_url": "https://example.com/synthetic-gama-eco",
       "brand": "Demo Gama",
       "model": "Eco",
       "price": "$17777",
@@ -131,13 +109,10 @@
       "transmission": "Manual",
       "dealership": "Synthetic Dealer B",
       "badges": [],
-      "type_code": "hatchback",
-      "type_label": "Hatchback",
-      "detail_fetched": true
+      "type_code": "hatchback"
     },
     {
       "slug": "synthetic-gama-volt",
-      "source_url": "https://example.com/synthetic-gama-volt",
       "brand": "Demo Gama",
       "model": "Volt",
       "price": "$18888",
@@ -147,13 +122,10 @@
       "transmission": "Automática",
       "dealership": "Synthetic Dealer A",
       "badges": [],
-      "type_code": "pickup",
-      "type_label": "Pick up",
-      "detail_fetched": true
+      "type_code": "pickup"
     },
     {
       "slug": "synthetic-gama-family",
-      "source_url": "https://example.com/synthetic-gama-family",
       "brand": "Demo Gama",
       "model": "Family",
       "price": "$19999",
@@ -165,13 +137,10 @@
       "badges": [
         "Entrega inmediata"
       ],
-      "type_code": "mpv",
-      "type_label": "MPV",
-      "detail_fetched": true
+      "type_code": "mpv"
     },
     {
       "slug": "synthetic-gama-sport",
-      "source_url": "https://example.com/synthetic-gama-sport",
       "brand": "Demo Gama",
       "model": "Sport",
       "price": "$21110",
@@ -181,13 +150,10 @@
       "transmission": "Automática",
       "dealership": "Synthetic Dealer A",
       "badges": [],
-      "type_code": "sedan",
-      "type_label": "Sedán",
-      "detail_fetched": true
+      "type_code": "sedan"
     },
     {
       "slug": "synthetic-delta-mini",
-      "source_url": "https://example.com/synthetic-delta-mini",
       "brand": "Demo Delta",
       "model": "Mini",
       "price": "$22221",
@@ -197,9 +163,7 @@
       "transmission": "Manual",
       "dealership": "Synthetic Dealer B",
       "badges": [],
-      "type_code": "suv",
-      "type_label": "SUV",
-      "detail_fetched": true
+      "type_code": "suv"
     }
   ]
 }

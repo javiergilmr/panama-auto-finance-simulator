@@ -26,25 +26,21 @@ erDiagram
     }
     dim_vehicle {
         int vehicle_id PK
-        varchar source_slug UK "natural key at the source"
-        varchar source_url
+        varchar source_slug UK "natural key in the catalog"
         int brand_id FK
-        int vehicle_type_id FK "null if not published"
-        int dealership_id FK "null if not published"
+        int vehicle_type_id FK "null if not given"
+        int dealership_id FK "null if not given"
         varchar model
-        varchar version "null: not read yet"
-        varchar source_type_label "type as published"
+        varchar version "not used by the market yet"
         numeric price_usd "current price, over 0"
         varchar fuel_type
         varchar transmission
         int passengers
         int doors
-        varchar image_url "null unless reuse is allowed"
         varchar availability
         timestamptz first_seen_at
         timestamptz extracted_at
         timestamptz last_seen_at
-        timestamptz detail_extracted_at
         boolean is_active
     }
     fact_vehicle_price_history {
@@ -78,9 +74,7 @@ erDiagram
         int run_id PK
         varchar status "RUNNING SUCCESS PARTIAL FAILED"
         varchar trigger
-        varchar data_source "bgeneral or synthetic"
-        varchar source_url
-        timestamptz started_at
+        timestamptz started_at "publication time of the catalog"
         timestamptz finished_at
         int expected_count
         int extracted_count
@@ -89,7 +83,6 @@ erDiagram
         int new_count
         int price_change_count
         int deactivated_count
-        int request_count
         text message
     }
     etl_data_quality_errors {
@@ -105,6 +98,6 @@ erDiagram
     }
 ```
 
-- `extracted_at` is the last time the vehicle was loaded with valid data. `last_seen_at` also advances when it is still listed but its data was rejected.
+- `extracted_at` is the last publication loaded with valid data. `last_seen_at` also advances when the vehicle is still listed but its data was rejected.
 - Withdrawn vehicles are kept with `is_active = false`, so their history remains.
 - Vehicle types and insurance rates are created by the first migration. Change a rate with `PUT /api/v1/admin/insurance/rates/{type}`.

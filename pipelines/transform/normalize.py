@@ -4,19 +4,12 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 
-from pipelines.extract.parser import RawVehicle
+from pipelines.extract.records import RawVehicle
 
-# Published spelling (case-folded) -> canonical name, taken from the site's own brand filter.
+# Published spelling (case-folded) -> canonical brand name.
 BRAND_ALIASES = {
-    "changan autos": "Changan",
-    "fiat": "Fiat",
-    "jaecoo": "Jaecoo",
-    "lynk & co": "Lynk & Co",
-    "lynk & co.": "Lynk & Co",
-    "maxus": "Maxus",
-    "mercedes benz": "Mercedes-Benz",
-    "mercedes-benz": "Mercedes-Benz",
-    "omoda": "Omoda",
+    "istmica": "Ístmica",
+    "ístmica": "Ístmica",
 }
 
 # "Camioneta" is the everyday Panamanian word for an SUV.
@@ -47,20 +40,16 @@ _PRICE = re.compile(r"(?:US)?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?", re.ASC
 @dataclass(frozen=True)
 class VehicleRecord:
     slug: str
-    source_url: str
     brand: str | None
     model: str | None
     price_usd: Decimal | None
     type_code: str | None
-    type_label: str | None
     fuel_type: str | None
     transmission: str | None
     passengers: int | None
     doors: int | None
     dealership: str | None
-    image_url: str | None
     availability: str | None
-    detail_fetched: bool
     raw: RawVehicle
 
 
@@ -90,7 +79,7 @@ def normalize_brand(text: str | None) -> str | None:
 
 
 def normalize_model(text: str | None, brand: str | None) -> str | None:
-    """Drop a repeated brand prefix and shouty capitals ("CRONOS"); keep codes ("CS35", "HEV")."""
+    """Drop a repeated brand prefix and shouty capitals ("RISCO"); keep codes ("GX3", "HEV")."""
     value = _clean(text)
     if brand and value.casefold().startswith(brand.casefold() + " "):
         value = value[len(brand) + 1 :]
@@ -104,25 +93,21 @@ def normalize_dealership(text: str | None) -> str | None:
     return _clean(text).replace("–", "-").strip(" -") or None
 
 
-def transform(raw: RawVehicle, keep_images: bool) -> VehicleRecord:
+def transform(raw: RawVehicle) -> VehicleRecord:
     brand = normalize_brand(raw.brand)
     fuel = _clean(raw.fuel_type)
     immediate = any(b.casefold() in IMMEDIATE_BADGES for b in raw.badges)
     return VehicleRecord(
         slug=raw.slug,
-        source_url=raw.source_url,
         brand=brand,
         model=normalize_model(raw.model, brand),
         price_usd=parse_price(raw.price),
         type_code=TYPE_CODES.get(raw.type_code or ""),
-        type_label=raw.type_label,
         fuel_type=FUELS.get(fuel.casefold(), fuel) or None,
         transmission=raw.transmission,
         passengers=parse_count(raw.passengers, 60),
         doors=parse_count(raw.doors, 10),
         dealership=normalize_dealership(raw.dealership),
-        image_url=raw.image_url if keep_images else None,
         availability="Entrega inmediata" if immediate else None,
-        detail_fetched=raw.detail_fetched,
         raw=raw,
     )

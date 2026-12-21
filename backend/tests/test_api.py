@@ -1,13 +1,11 @@
-import httpx
 import pytest
 from app.core.config import get_settings
 from app.core.security import RateLimiter
 from app.repositories import catalog as repo
 
 from pipelines.runner import run_pipeline
-from pipelines.sample import load_sample, seed_synthetic
+from pipelines.sample import load_sample, seed_sample
 from tests.conftest import ADMIN_KEY
-from tests.fake_source import FakeSource, cars
 
 pytestmark = pytest.mark.integration
 API = "/api/v1"
@@ -15,7 +13,7 @@ API = "/api/v1"
 
 @pytest.fixture
 def api(client):
-    seed_synthetic()
+    seed_sample()
     return client
 
 
@@ -275,7 +273,7 @@ def test_overview_counts_new_vehicles_and_price_changes(api):
     sample = load_sample()
     sample[0].price = "$9999"
     sample.append(type(sample[0])(**vars(sample[1]) | {"slug": "synthetic-new", "model": "New"}))
-    run_pipeline("test", synthetic=sample)
+    run_pipeline("test", sample)
     data = api.get(f"{API}/analytics/overview").json()
     assert (data["kpis"]["new_vehicles"], data["kpis"]["price_changes"]) == (1, 1)
     assert data["recent_price_changes"][0]["change_usd"] == -1
@@ -284,20 +282,18 @@ def test_overview_counts_new_vehicles_and_price_changes(api):
 def test_etl_status(client):
     empty = client.get(f"{API}/etl/status").json()
     assert empty["last_run"] is None and empty["refresh_state"] == "pending"
-    seed_synthetic()
+    seed_sample()
     status = client.get(f"{API}/etl/status").json()
-    assert status["data_source"] == "synthetic" and status["refresh_state"] == "ok"
+    assert status["refresh_state"] == "ok"
     assert status["active_vehicles"] == 12
 
 
 def test_etl_status_reports_the_first_failure(client, db):
-    run_pipeline("test", transport=FakeSource(cars(3)), sleep=lambda _: None)
-    broken = FakeSource(cars(3))
-    broken.overrides["autos-nuevos"] = httpx.Response(404)
-    run_pipeline("test", transport=broken, sleep=lambda _: None)
+    seed_sample()
+    run_pipeline("test", [])
     status = client.get(f"{API}/etl/status").json()
-    assert (status["refresh_state"], status["failure_cause"]) == ("failed", "unreachable")
-    assert status["active_vehicles"] == 3 and status["catalog_updated_at"]
+    assert status["refresh_state"] == "failed"
+    assert status["active_vehicles"] == 12 and status["catalog_updated_at"]
 
 
 class TestSecurity:
@@ -310,7 +306,7 @@ class TestSecurity:
 
     def test_admin_triggers_refresh(self, api, monkeypatch):
         calls = []
-        monkeypatch.setattr("app.api.admin.run_pipeline", lambda trigger: calls.append(trigger))
+        monkeypatch.setattr("app.api.admin.catch_up", lambda trigger: calls.append(trigger))
         headers = {"X-Admin-Api-Key": ADMIN_KEY}
         assert api.post(f"{API}/admin/etl/run", headers=headers).status_code == 202
         assert calls == ["api"]

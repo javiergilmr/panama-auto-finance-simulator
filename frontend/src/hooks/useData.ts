@@ -34,11 +34,11 @@ export const useEtlStatus = () =>
     refetchInterval: (q) => (q.state.data?.last_run?.status === "RUNNING" ? 5_000 : 300_000),
   });
 
-/** The chosen vehicle; Kia Sonet by default, or the cheapest one if it is no longer listed. */
+/** The chosen vehicle; Altamar Faro by default, or the cheapest one if it is no longer listed. */
 export function pickVehicle(catalog: Vehicle[], id: number | null): Vehicle | undefined {
   return (
     catalog.find((v) => v.vehicle_id === id) ??
-    catalog.find((v) => v.brand === "Kia" && v.model === "Sonet") ??
+    catalog.find((v) => v.brand === "Altamar" && v.model === "Faro") ??
     [...catalog].sort((a, b) => a.price_usd - b.price_usd)[0]
   );
 }

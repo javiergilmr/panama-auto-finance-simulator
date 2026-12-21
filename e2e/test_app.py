@@ -1,4 +1,4 @@
-"""End-to-end tests against the real stack. All vehicles are synthetic, not market data."""
+"""End-to-end tests against the real stack, loaded with the fixed fictional test catalog."""
 
 import re
 
@@ -13,6 +13,7 @@ PAGES = [
     ("Seguro", "Insurance", "/insurance"),
     ("Historial de precios", "Price History", "/history"),
     ("Fuente de datos", "Data Pipeline", "/pipeline"),
+    ("Acerca de", "About", "/about"),
 ]
 
 
@@ -50,14 +51,16 @@ def test_every_page_loads_and_is_labelled(page: Page):
         expect(page.get_by_role("heading", level=1)).to_be_visible()
         expect(page.get_by_role("status")).to_have_count(0)
         expect(page.get_by_role("alert")).to_have_count(0)
-    expect(page.get_by_text("Datos sintéticos de demostración")).to_be_visible()
-    expect(page.get_by_text("No es una herramienta oficial de Banco General")).to_be_visible()
+    expect(page.get_by_test_id("data-notice")).to_contain_text("Catálogo ficticio")
+    expect(
+        page.get_by_text("Proyecto personal de demostración con datos ficticios")
+    ).to_be_visible()
 
 
 def test_calculator_recalculates(page: Page):
     page.goto("/calculator")
     # Expected values were computed outside the app by bisection on the final balance.
-    # Defaults: cheapest synthetic vehicle ($10,000), 40% down, 7.95%, 60 months.
+    # Defaults: cheapest test vehicle ($10,000), 40% down, 7.95%, 60 months.
     expect(payment(page)).to_have_text("$121.51")
     page.get_by_role("button", name="20%", exact=True).click()
     expect(payment(page)).to_have_text("$162.02")
@@ -209,25 +212,26 @@ def show_status(page: Page, **changes):
 
 
 def test_failed_refresh_warns_on_every_page(page: Page):
-    show_status(page, data_source="bgeneral", refresh_state="failed", failure_cause="unreachable")
+    show_status(page, refresh_state="failed")
     page.goto("/calculator")
     notice = page.get_by_test_id("data-notice")
     expect(notice).to_contain_text("La última actualización falló")
     notice.get_by_role("link", name="Ver detalles").click()
     health = page.get_by_test_id("health")
     expect(health).to_contain_text("La última actualización falló")
-    expect(health).to_contain_text("la dirección cambió")
     expect(health).to_contain_text("Sigues viendo los precios del")
-    expect(notice).to_have_count(0)
+    expect(notice).to_contain_text("Catálogo ficticio")  # the page itself explains the failure
 
 
 def test_fresh_data_is_confirmed_without_a_warning(page: Page):
-    show_status(page, data_source="bgeneral")
+    show_status(page, refresh_state="ok")
     page.goto("/pipeline")
     expect(page.get_by_test_id("health")).to_contain_text("Los datos están actualizados")
     page.goto("/")
     expect(page.get_by_text("Precio promedio", exact=True)).to_be_visible()
-    expect(page.get_by_test_id("data-notice")).to_have_count(0)
+    notice = page.get_by_test_id("data-notice")
+    expect(notice).to_contain_text("Catálogo ficticio")
+    expect(notice.get_by_role("link")).to_have_count(0)
 
 
 def test_server_failure_is_explained(page: Page, no_console_errors):
@@ -252,6 +256,15 @@ def test_mobile_has_no_horizontal_scroll(page: Page, path: str):
     expect(page.get_by_role("link", name="Calculadora", exact=True)).to_be_visible()
 
 
-def test_admin_is_not_reachable_from_the_web(page: Page):
+def test_admin_is_disabled_without_a_key(page: Page):
     response = page.request.post("/api/v1/admin/etl/run", headers={"X-Admin-Api-Key": "x"})
-    assert response.status == 404
+    assert response.status == 503
+
+
+def test_about_explains_the_project(page: Page):
+    page.goto("/about")
+    expect(page.get_by_role("heading", name="Quién soy")).to_be_visible()
+    expect(page.get_by_text("no tiene ninguna afiliación con Banco General")).to_be_visible()
+    expect(page.get_by_role("link", name="Ver el código")).to_have_attribute(
+        "href", "https://github.com/javiergilmr/panama-auto-finance-simulator"
+    )

@@ -58,14 +58,12 @@ def etl_status(db: Db) -> EtlStatus:
     valid = repo.last_valid_run(db)
     updated_at = valid.finished_at if valid else None
     interval = timedelta(hours=get_settings().etl_interval_hours)
-    state, cause = refresh_state(runs, updated_at, datetime.now(UTC), interval)
+    state = refresh_state(runs, updated_at, datetime.now(UTC), interval)
     finished = next((r for r in runs if r.status != "RUNNING"), None)
     errors = repo.quality_errors(db, finished.run_id) if finished else []
     return EtlStatus(
         catalog_updated_at=updated_at,
         refresh_state=state,
-        failure_cause=cause,
-        data_source=valid.data_source if valid else None,
         active_vehicles=repo.count_vehicles(db, VehicleFilters()),
         inactive_vehicles=repo.count_vehicles(db, VehicleFilters(status="inactive")),
         last_run=EtlRunOut.model_validate(runs[0]) if runs else None,

@@ -37,7 +37,6 @@ class Vehicle(Base):
 
     vehicle_id: Mapped[int] = mapped_column(primary_key=True)
     source_slug: Mapped[str] = mapped_column(String(200), unique=True)
-    source_url: Mapped[str] = mapped_column(String(500))
     brand_id: Mapped[int] = mapped_column(ForeignKey("dim_brand.brand_id"), index=True)
     vehicle_type_id: Mapped[int | None] = mapped_column(
         ForeignKey("dim_vehicle_type.vehicle_type_id"), index=True
@@ -47,18 +46,15 @@ class Vehicle(Base):
     )
     model: Mapped[str] = mapped_column(String(160))
     version: Mapped[str | None] = mapped_column(String(160))
-    source_type_label: Mapped[str | None] = mapped_column(String(60))
     price_usd: Mapped[Money]
     fuel_type: Mapped[str | None] = mapped_column(String(40))
     transmission: Mapped[str | None] = mapped_column(String(60))
     passengers: Mapped[int | None]
     doors: Mapped[int | None]
-    image_url: Mapped[str | None] = mapped_column(String(500))
     availability: Mapped[str | None] = mapped_column(String(60))
     first_seen_at: Mapped[Timestamp]
     extracted_at: Mapped[Timestamp]
     last_seen_at: Mapped[Timestamp]
-    detail_extracted_at: Mapped[Timestamp | None]
     is_active: Mapped[bool] = mapped_column(server_default=text("true"))
 
     brand: Mapped[Brand] = relationship(lazy="joined", innerjoin=True)

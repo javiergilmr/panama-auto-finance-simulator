@@ -1,27 +1,28 @@
 # Panama Auto Finance Simulator
 
-Web app to browse, compare and simulate financing for new cars in Panama. The catalog comes from the public Clasificados BG listing.
-It is an independent project. Never describe it, in the UI or in documents, as official or affiliated with Banco General.
+Web app to browse, compare and simulate financing for new cars in Panama, as a public portfolio demo.
+Every vehicle, brand, dealership and price is fictional: a simulated market in `pipelines/extract/market.py` publishes a new catalog each day.
+Only the About page names Banco General, as the author's inspiration, together with a no-affiliation statement. Never add its data, branding or links anywhere else.
 
 ## Architecture
 
 | Path | Contents |
 |---|---|
 | `backend/app` | FastAPI: `api` (routes), `schemas`, `services` (rules), `repositories` (queries), `models` |
-| `pipelines` | ETL: `extract`, `transform`, `validation`, `load`, orchestrated by `runner.py` |
+| `pipelines` | ETL: `extract` (fictional market), `transform`, `validation`, `load`, `runner.py`, `schedule.py` |
 | `frontend/src` | React app: `pages`, `components`, `hooks`, `services`, `utils` |
 | `e2e` | Playwright tests (Python) |
 | `docs` | Architecture, data model, deployment |
 
-Services: `db`, `api`, `etl` (scheduler, same image as `api`), `web` (nginx). See `docs/ARCHITECTURE.md`.
+One Docker image runs the API, the daily refresh (a thread) and the built React app. Services: `db` and `app`. Render deploys the same image from `render.yaml`. See `docs/ARCHITECTURE.md`.
 
 ## Commands
 
 ```sh
 docker compose up -d --build                      # whole app on http://localhost:8080
-docker compose exec etl python -m pipelines run   # refresh the catalog now
-scripts/test-backend.sh                           # lint + unit + integration tests
-scripts/test-e2e.sh --browser-channel chrome      # end-to-end tests, synthetic data
+docker compose exec app python -m pipelines run   # load any missing market day now
+sh scripts/test-backend.sh                        # lint + unit + integration tests
+sh scripts/test-e2e.sh --browser-channel chrome   # end-to-end tests, fixed test catalog
 ```
 
 Frontend, with Node 24 inside `frontend/`: `npm run typecheck`, `npm test`, `npm run dev`.
@@ -31,25 +32,23 @@ Frontend, with Node 24 inside `frontend/`: `npm run typecheck`, `npm test`, `npm
 - Python 3.12, formatted and linted by Ruff (`pyproject.toml`). TypeScript in strict mode.
 - Money is `Decimal` / `NUMERIC(12,2)`. Never `float`.
 - Loan math exists only in `backend/app/services/financing.py`. The browser never computes loans.
-- Site-specific selectors exist only in `pipelines/extract/parser.py`.
+- The market is deterministic: the catalog of a given day must always be the same.
 - UI texts use `t("español", "English")`. Code, comments and docs are in English.
 - Comments explain why, not what.
 
 ## Rules that must not break
 
 - Insurance is never added to the loan payment, the final cost or the budget check.
-- Missing data is stored as `NULL`. Never invent prices, models or features.
-- An incomplete extraction never deactivates vehicles.
-- Synthetic data is always labelled and never shares a database with real data.
-- Using the app never triggers a request to the source.
+- Missing data is stored as `NULL`. Never invent values to fill a gap.
+- A suspicious catalog (empty, mostly invalid, or a sharp drop) never deactivates vehicles.
+- The UI always says that the catalog is fictional.
+- Never use real brands, models, dealerships or prices in the market or in test data.
 
 ## Security
 
-- No secrets in the repository; configuration comes from `.env`.
-- `/api/v1/admin/*` needs `ADMIN_API_KEY` and is not exposed by nginx.
+- No secrets in the repository; configuration comes from `.env` or the host's dashboard.
+- `/api/v1/admin/*` needs `ADMIN_API_KEY` and is disabled when it is empty, as on Render.
 - Do not request or store personal or banking data.
-- Respect robots.txt, 401 and 403. Never add evasion (proxies, fake user agents, CAPTCHA solving).
-- Images are not stored unless `STORE_IMAGE_URLS=true`, which needs the publisher's permission.
 
 ## Agents
 
@@ -66,10 +65,10 @@ Frontend, with Node 24 inside `frontend/`: `npm run typecheck`, `npm test`, `npm
 
 ## Testing strategy
 
-- Unit: formulas, parsing, normalization, formatting.
-- Integration: pipeline and API against real PostgreSQL, with a fake source that shuffles results like the real one.
-- End to end: main user flows in a browser, on a disposable stack.
-- Tests never call the real site. Every bug fix starts with a failing test.
+- Unit: formulas, the fictional market, normalization, formatting.
+- Integration: pipeline, schedule and API against real PostgreSQL.
+- End to end: main user flows in a browser, on a disposable stack with the fixed catalog in `data/sample/test_catalog.json`.
+- Every bug fix starts with a failing test.
 
 ## Definition of done
 

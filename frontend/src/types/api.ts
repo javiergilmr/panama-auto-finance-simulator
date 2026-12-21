@@ -5,15 +5,12 @@ export interface Vehicle {
   version: string | null;
   vehicle_type: string | null;
   vehicle_type_name: string | null;
-  source_type_label: string | null;
   price_usd: number;
   fuel_type: string | null;
   transmission: string | null;
   passengers: number | null;
   doors: number | null;
   dealership: string | null;
-  image_url: string | null;
-  source_url: string;
   availability: string | null;
   first_seen_at: string;
   extracted_at: string;
@@ -195,15 +192,12 @@ export interface EtlRun {
   new_count: number;
   price_change_count: number;
   deactivated_count: number;
-  request_count: number;
   message: string | null;
 }
 
 export interface EtlStatus {
   catalog_updated_at: string | null;
   refresh_state: "pending" | "ok" | "partial" | "failed" | "stale";
-  failure_cause: "unreachable" | "denied" | "layout" | "other" | null;
-  data_source: "bgeneral" | "synthetic" | null;
   active_vehicles: number;
   inactive_vehicles: number;
   last_run: EtlRun | null;

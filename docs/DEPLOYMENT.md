@@ -1,5 +1,27 @@
 # Deployment
 
+## Render (public demo)
+
+The repository includes a Render Blueprint, `render.yaml`, with one free web service (Docker) and one free PostgreSQL database.
+
+1. In the [Render dashboard](https://dashboard.render.com), choose **New → Blueprint** and connect this GitHub repository.
+2. Render reads `render.yaml`, shows the database and the web service, and asks for nothing else. Click **Apply**.
+3. The first build takes a few minutes. When the service is live, open its `onrender.com` address.
+
+On start the container applies the migrations and builds 120 days of fictional history in a few seconds. After that it loads each new day of the market by itself while it is awake.
+
+Every push to `main` deploys again. To deploy only after CI passes, set **Auto-Deploy** to "After CI checks pass" in the service settings.
+
+**Free plan limits**
+
+| Limit | Effect | What to do |
+|---|---|---|
+| The service sleeps after 15 minutes without visits | The first visit takes about a minute | Nothing: missing days load on start |
+| The free database expires after 30 days, then is deleted after a 14-day grace period | The app stops working once it expires | Delete the database in Render, then run **Manual Sync** on the Blueprint to create a new one. The history is rebuilt on start |
+| No persistent disk | Run snapshots in `data/` are lost on each deploy | Nothing: they are only for debugging |
+
+The admin endpoints stay disabled because `ADMIN_API_KEY` is not set. To enable them, add the variable in the service's **Environment** page.
+
 ## Local
 
 ```sh
@@ -7,56 +29,45 @@ cp .env.example .env      # set POSTGRES_PASSWORD, and ADMIN_API_KEY if you want
 docker compose up -d --build
 ```
 
-The first catalog load starts within a minute and takes about two. Follow it on the Data Pipeline page or with `docker compose logs -f etl`.
-
-| Service | Address |
+| Address | What |
 |---|---|
-| App | http://localhost:8080 |
-| API documentation | http://localhost:8000/docs |
-| PostgreSQL | localhost:5440 |
+| http://localhost:8080 | App |
+| http://localhost:8080/docs | API documentation |
+| localhost:5440 | PostgreSQL |
 
 All ports listen on 127.0.0.1 only. Change them in `.env`.
-
-### Demo without the real source
-
-Stop the scheduler, then load the synthetic catalog into an **empty** database:
-
-```sh
-docker compose up -d --build api web
-docker compose run --rm --no-deps etl python -m pipelines seed-synthetic
-```
-
-The app shows a "synthetic data" notice. Real and synthetic vehicles cannot share a database.
 
 ### Development
 
 Backend with auto-reload:
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d api
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d app
 ```
 
-Frontend with hot reload, using Node 24 in `frontend/`: `npm ci`, then `npm run dev` (http://localhost:5173).
+Frontend with hot reload, using Node 24 in `frontend/`: `npm ci`, then `npm run dev` (http://localhost:5173). It sends API calls to the Docker app on `localhost:8080`; set `API_PROXY_TARGET` to use another address.
 
 ## Administration
 
 ```sh
-curl -X POST http://localhost:8000/api/v1/admin/etl/run -H "X-Admin-Api-Key: $ADMIN_API_KEY"
-curl -X PUT http://localhost:8000/api/v1/admin/insurance/rates/suv \
+curl -X POST http://localhost:8080/api/v1/admin/etl/run -H "X-Admin-Api-Key: $ADMIN_API_KEY"
+curl -X PUT http://localhost:8080/api/v1/admin/insurance/rates/suv \
   -H "X-Admin-Api-Key: $ADMIN_API_KEY" -H "Content-Type: application/json" \
   -d '{"annual_premium_usd": 600}'
 ```
 
 Without `ADMIN_API_KEY` these endpoints answer 503.
 
-## Production checklist
+To rebuild the catalog from scratch locally: `docker compose down -v`, then `docker compose up -d`. This deletes the database, including saved scenarios.
 
-1. Review the source's terms and, ideally, ask Banco General for permission before publishing a public site with its catalog.
-2. Put a TLS reverse proxy (Caddy, Traefik or a cloud load balancer) in front of `web`. Publish nothing else.
-3. The API limits requests by the address nginx sees. Behind another proxy, configure nginx's `real_ip` module for that proxy; otherwise all visitors share one limit.
-4. Use a strong `POSTGRES_PASSWORD` and `ADMIN_API_KEY` from your platform's secret store.
-5. Set `CORS_ORIGINS` to your domain.
-6. Back up the `db-data` volume, for example with a daily `pg_dump`. Price history cannot be downloaded again.
-7. Alert when `refresh_state` in `GET /api/v1/etl/status` is `failed` or `stale`.
+## Configuration
 
-Migrations run automatically before the API starts.
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | local database | PostgreSQL address. `postgres://` URLs from hosting providers are accepted |
+| `RUN_SCHEDULER` | `true` in the image | Load new market days from inside the app |
+| `MARKET_HISTORY_DAYS` | `120` | Days of history built on an empty database |
+| `MARKET_PUBLISH_HOUR` | `6` | Hour in Panama when the market publishes |
+| `ADMIN_API_KEY` | empty | Enables `/api/v1/admin/*` |
+| `CORS_ORIGINS` | `http://localhost:5173` | Other origins allowed to call the API |
+| `RATE_LIMIT_PER_MINUTE` | `300` | Requests per minute and client |

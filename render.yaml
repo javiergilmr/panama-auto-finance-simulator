@@ -1,0 +1,25 @@
+# Render Blueprint: one free web service and one free PostgreSQL database.
+# The catalog is fictional and rebuilt on start, so the database can be replaced at any time.
+databases:
+  - name: autofinance-db
+    plan: free
+    databaseName: autofinance
+    user: autofinance
+
+services:
+  - type: web
+    name: panama-auto-finance
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: autofinance-db
+          property: connectionString
+      - key: ENVIRONMENT
+        value: production
+      # The app and its API share one address, so no other origin needs access.
+      - key: CORS_ORIGINS
+        value: ""

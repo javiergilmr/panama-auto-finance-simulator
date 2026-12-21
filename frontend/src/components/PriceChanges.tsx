@@ -11,8 +11,8 @@ export function PriceChanges({ changes }: { changes: PriceChange[] }) {
     return (
       <p className="text-sm text-muted">
         {t(
-          "Ningún precio ha cambiado en este periodo. Los cambios aparecerán aquí cuando la fuente los publique.",
-          "No price has changed in this period. Changes will appear here once the source publishes them.",
+          "Ningún precio ha cambiado en este periodo. Los cambios aparecerán aquí cuando el catálogo los publique.",
+          "No price has changed in this period. Changes will appear here once the catalog publishes them.",
         )}
       </p>
     );

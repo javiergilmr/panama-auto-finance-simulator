@@ -1,14 +1,13 @@
-# Backend development: source mounted, auto-reload, no image rebuilds.
-#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up api
-x-source: &source
-  volumes:
-    - ./backend:/srv/backend
-    - ./pipelines:/srv/pipelines
-    - ./data:/srv/data
-
+# Backend development: source mounted and auto-reload, no image rebuilds.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d app
+# For the frontend with hot reload, run `npm run dev` in frontend/ (http://localhost:5173).
 services:
-  migrate: *source
-  etl: *source
-  api:
-    <<: *source
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--reload"]
+  app:
+    volumes:
+      - ./backend:/srv/backend
+      - ./pipelines:/srv/pipelines
+      - ./data:/srv/data
+    command:
+      - sh
+      - -c
+      - alembic -c backend/alembic.ini upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log --reload

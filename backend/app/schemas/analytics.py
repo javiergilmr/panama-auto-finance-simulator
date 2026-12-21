@@ -5,7 +5,6 @@ from app.schemas.common import JsonDecimal, Schema
 from app.schemas.vehicle import PriceChangeOut
 
 RefreshState = Literal["pending", "ok", "partial", "failed", "stale"]
-FailureCause = Literal["unreachable", "denied", "layout", "other"]
 
 
 class Kpis(Schema):
@@ -59,7 +58,6 @@ class EtlRunOut(Schema):
     run_id: int
     status: Literal["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]
     trigger: str
-    data_source: str
     started_at: datetime
     finished_at: datetime | None
     expected_count: int | None
@@ -69,7 +67,6 @@ class EtlRunOut(Schema):
     new_count: int
     price_change_count: int
     deactivated_count: int
-    request_count: int
     message: str | None
 
 
@@ -85,8 +82,6 @@ class QualityErrorOut(Schema):
 class EtlStatus(Schema):
     catalog_updated_at: datetime | None
     refresh_state: RefreshState
-    failure_cause: FailureCause | None
-    data_source: Literal["bgeneral", "synthetic"] | None
     active_vehicles: int
     inactive_vehicles: int
     last_run: EtlRunOut | None

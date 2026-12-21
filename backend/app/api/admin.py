@@ -12,7 +12,8 @@ from app.api.vehicles import Db
 from app.core.security import require_admin, write_rate_limit
 from app.models import InsuranceRate, VehicleType
 from app.schemas.financing import InsuranceRateOut, InsuranceRateUpdate
-from pipelines.runner import PipelineBusy, is_running, run_pipeline
+from pipelines.runner import PipelineBusy, is_running
+from pipelines.schedule import catch_up
 
 logger = logging.getLogger(__name__)
 router = APIRouter(
@@ -25,12 +26,14 @@ router = APIRouter(
 
 def _run_in_background() -> None:
     try:
-        run_pipeline(trigger="api")
+        catch_up(trigger="api")
     except PipelineBusy:
         logger.info("etl_skipped_already_running")
 
 
-@router.post("/etl/run", status_code=202, summary="Refresh the catalog in the background")
+@router.post(
+    "/etl/run", status_code=202, summary="Load any published day that is missing, in the background"
+)
 def trigger_etl(background: BackgroundTasks) -> dict[str, str]:
     if is_running():
         raise HTTPException(409, "A catalog refresh is already running.")

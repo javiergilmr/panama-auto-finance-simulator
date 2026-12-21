@@ -34,6 +34,7 @@ const router = createBrowserRouter([
           { path: "insurance", Component: lazy(() => import("./pages/Insurance")) },
           { path: "history", Component: lazy(() => import("./pages/PriceHistory")) },
           { path: "pipeline", Component: lazy(() => import("./pages/Pipeline")) },
+          { path: "about", Component: lazy(() => import("./pages/About")) },
           { path: "*", Component: NotFound },
         ],
       },

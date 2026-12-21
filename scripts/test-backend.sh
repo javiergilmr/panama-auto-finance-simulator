@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 . ./.env
-docker build -q --target test -f backend/Dockerfile -t pafs-test . >/dev/null
+docker build -q --target test -t pafs-test . >/dev/null
 docker compose up -d --wait db 2>/dev/null
 MSYS_NO_PATHCONV=1 docker run --rm --network panama-auto-finance_default \
   -v "$(pwd -W 2>/dev/null || pwd):/work" -w /work \

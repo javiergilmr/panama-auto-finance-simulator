@@ -3,7 +3,7 @@ from decimal import Decimal as D
 import pytest
 from app.services.analytics import price_buckets
 
-from pipelines.extract.parser import RawVehicle
+from pipelines.extract.records import RawVehicle
 from pipelines.transform.normalize import (
     normalize_brand,
     normalize_dealership,
@@ -48,20 +48,20 @@ def test_parse_count():
 
 
 def test_brands_are_unified():
-    assert normalize_brand("JAECOO") == normalize_brand("Jaecoo") == "Jaecoo"
-    assert normalize_brand("  Changan   Autos ") == "Changan"
-    assert normalize_brand("BYD") == "BYD"
+    assert normalize_brand("ISTMICA") == normalize_brand("Ístmica") == "Ístmica"
+    assert normalize_brand("  Coral  ") == "Coral"
+    assert normalize_brand("XYZ") == "XYZ"
     assert normalize_brand(" ") is None
 
 
 @pytest.mark.parametrize(
     ("model", "brand", "expected"),
     [
-        ("Toyota Yaris Sedan", "Toyota", "Yaris Sedan"),
-        ("CRONOS", "Fiat", "Cronos"),
-        ("CS35", "Changan", "CS35"),
-        ("T5 HEV", "Forthing", "T5 HEV"),
-        ("Grand i10  HB", "Hyundai", "Grand i10 HB"),
+        ("Altamar Costa Sport", "Altamar", "Costa Sport"),
+        ("RISCO", "Cumbre", "Risco"),
+        ("GX3", "Pinar", "GX3"),
+        ("T5 HEV", "Solano", "T5 HEV"),
+        ("Ola  HB", "Altamar", "Ola HB"),
     ],
 )
 def test_normalize_model(model, brand, expected):
@@ -69,13 +69,12 @@ def test_normalize_model(model, brand, expected):
 
 
 def test_dealership_dash():
-    assert normalize_dealership(" Copama – MG ") == "Copama - MG"
+    assert normalize_dealership(" Autos Norte – Coral ") == "Autos Norte - Coral"
 
 
 def raw(**changes) -> RawVehicle:
     values = {
         "slug": "x",
-        "source_url": "https://example.com/x",
         "brand": "Testmobile",
         "model": "One",
         "price": "$15000",
@@ -84,24 +83,16 @@ def raw(**changes) -> RawVehicle:
         "fuel_type": "Gasolina",
         "dealership": "D",
         "type_code": "camioneta",
-        "type_label": "Camioneta",
-        "image_url": "https://example.com/x.jpg",
     }
     return RawVehicle(**values | changes)
 
 
 def rules(**changes) -> set[tuple[str, str]]:
-    return {(i.severity, i.rule) for i in validate(transform(raw(**changes), False))}
+    return {(i.severity, i.rule) for i in validate(transform(raw(**changes)))}
 
 
-def test_camioneta_is_an_suv_and_keeps_its_label():
-    record = transform(raw(), keep_images=False)
-    assert (record.type_code, record.type_label) == ("suv", "Camioneta")
-
-
-def test_images_are_dropped_unless_allowed():
-    assert transform(raw(), keep_images=False).image_url is None
-    assert transform(raw(), keep_images=True).image_url
+def test_camioneta_is_an_suv():
+    assert transform(raw()).type_code == "suv"
 
 
 def test_clean_record_has_no_issues():
@@ -120,13 +111,13 @@ def test_optional_gaps_are_warnings_and_stay_empty():
         ("WARNING", "invalid_count"),
         ("WARNING", "missing_optional"),
     }
-    record = transform(raw(fuel_type=None, doors=None), False)
+    record = transform(raw(fuel_type=None, doors=None))
     assert (record.fuel_type, record.doors) == (None, None)
     assert rules(type_code="spaceship") == {("WARNING", "unknown_type")}
 
 
 def test_lookalikes_are_reported():
-    records = [transform(raw(slug=s), False) for s in ("a", "b")]
+    records = [transform(raw(slug=s)) for s in ("a", "b")]
     assert [i.slug for i in find_lookalikes(records)] == ["b"]
 
 

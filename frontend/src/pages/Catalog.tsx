@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Calculator, ExternalLink } from "lucide-react";
+import { Calculator } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { FilterBar } from "../components/FilterBar";
@@ -61,19 +61,6 @@ function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
           <Calculator className="size-4" aria-hidden />
           {t("Calcular letra", "Calculate payment")}
         </Button>
-        <a
-          href={vehicle.source_url}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t(
-            `Ver ficha original de ${vehicle.brand} ${vehicle.model}`,
-            `Original listing for ${vehicle.brand} ${vehicle.model}`,
-          )}
-          className="inline-flex h-10 items-center gap-1.5 text-sm font-medium text-primary-ink hover:underline"
-        >
-          {t("Ficha", "Listing")}
-          <ExternalLink className="size-4" aria-hidden />
-        </a>
       </div>
     </Card>
   );
@@ -95,8 +82,8 @@ export default function Catalog() {
     <>
       <PageTitle title={t("Catálogo de autos nuevos", "New vehicle catalog")}>
         {t(
-          "Precios publicados en Clasificados BG, con un tope de $25,000. Confirma siempre con el concesionario.",
-          "Prices published on Clasificados BG, up to $25,000. Always confirm with the dealership.",
+          "Autos y precios ficticios de un mercado simulado que publica su catálogo cada día.",
+          "Fictional cars and prices from a simulated market that publishes its catalog every day.",
         )}
       </PageTitle>
       <FilterBar state={state} />
@@ -108,8 +95,8 @@ export default function Catalog() {
                 <span className="font-semibold text-ink">{t(`${total} autos`, `${total} vehicles`)}</span>
                 {items[0] &&
                   t(
-                    `, vistos en la fuente el ${date(items[0].last_seen_at, lang)}`,
-                    `, seen at the source on ${date(items[0].last_seen_at, lang)}`,
+                    `, publicados el ${date(items[0].last_seen_at, lang)}`,
+                    `, published on ${date(items[0].last_seen_at, lang)}`,
                   )}
               </p>
               <div className="w-56">

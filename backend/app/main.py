@@ -1,10 +1,14 @@
 import logging
+import threading
 import time
 import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.api import admin, financing, insights, vehicles
@@ -18,13 +22,41 @@ configure_logging(settings.log_level)
 logger = logging.getLogger("app")
 
 DESCRIPTION = """
-Independent simulator for comparing and financing new cars in Panama.
-
-**Not affiliated with Banco General.** Rates, insurance premiums and results are estimates,
+Loan simulator for new cars in Panama, running on a **fictional catalog**: every brand,
+model, dealership and price is invented. Rates, insurance premiums and results are estimates,
 not quotes or credit offers.
 """
 
-app = FastAPI(title="Panama Auto Finance Simulator API", version="1.0.0", description=DESCRIPTION)
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+}
+# Swagger UI loads its scripts from a CDN, so the strict policy covers the app only.
+CSP = (
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
+DOCS_PATHS = ("/docs", "/redoc", "/openapi.json")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    stop = threading.Event()
+    if settings.run_scheduler:
+        from pipelines.schedule import run_forever
+
+        threading.Thread(target=run_forever, args=(stop,), name="scheduler", daemon=True).start()
+    yield
+    stop.set()
+
+
+app = FastAPI(
+    title="Panama Auto Finance Simulator API",
+    version="2.0.0",
+    description=DESCRIPTION,
+    lifespan=lifespan,
+)
 
 
 @app.middleware("http")
@@ -38,14 +70,20 @@ async def log_requests(request: Request, call_next):
         response = JSONResponse(
             {"detail": "Internal server error.", "request_id": request_id}, status_code=500
         )
+    path = request.url.path
     response.headers["X-Request-ID"] = request_id
-    if request.url.path != "/health":
+    response.headers.update(SECURITY_HEADERS)
+    if not path.startswith(DOCS_PATHS):
+        response.headers["Content-Security-Policy"] = CSP
+    if path.startswith("/assets/"):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    if path != "/health":
         logger.info(
             "request",
             extra={
                 "request_id": request_id,
                 "method": request.method,
-                "path": request.url.path,
+                "path": path,
                 "status": response.status_code,
                 "duration_ms": round((time.perf_counter() - started) * 1000, 1),
             },
@@ -76,3 +114,22 @@ api = APIRouter(prefix="/api/v1", dependencies=[Depends(rate_limit)])
 for module in (vehicles, financing, insights, admin):
     api.include_router(module.router)
 app.include_router(api)
+
+
+def serve_frontend(target: FastAPI, root: Path) -> None:
+    """Serves the built React app; unknown paths get index.html so client routes work."""
+    root = root.resolve()
+    target.mount("/assets", StaticFiles(directory=root / "assets"), name="assets")
+
+    @target.get("/{path:path}", include_in_schema=False)
+    def frontend(path: str) -> FileResponse:
+        if path.startswith("api/"):
+            raise HTTPException(404, "Not found.")
+        file = (root / path).resolve()
+        if path and file.is_file() and root in file.parents:
+            return FileResponse(file)
+        return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+if settings.static_dir:
+    serve_frontend(app, Path(settings.static_dir))
