@@ -5,6 +5,8 @@
 
 **Which new cars can I afford, and what would each one really cost me?**
 
+**[Try the live demo](https://panama-auto-finance.onrender.com)** (free hosting: the first visit can take about a minute while the app wakes up).
+
 Car listings show a price. Buyers need the monthly payment, the interest and the total. This web app calculates them for every car in a catalog, under the same loan conditions, and shows which ones fit a monthly budget.
 
 ![Overview: the monthly payment of every car against a $300 budget](docs/screenshots/overview.png)
@@ -49,6 +51,8 @@ A simulated market publishes a new catalog every morning, with price changes, la
 ## Run it
 
 ### On Render
+
+The live demo runs at https://panama-auto-finance.onrender.com. To deploy your own copy:
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/javiergilmr/panama-auto-finance-simulator)
 
