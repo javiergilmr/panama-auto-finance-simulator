@@ -27,6 +27,12 @@ sh scripts/test-e2e.sh --browser-channel chrome   # end-to-end tests, fixed test
 
 Frontend, with Node 24 inside `frontend/`: `npm run typecheck`, `npm test`, `npm run dev`.
 
+## Branches
+
+- Work on `dev`. When a change is ready, open a pull request from `dev` to `main`.
+- Never commit straight to `main`: Render deploys every push to `main`, so the live demo changes only when a pull request is merged.
+- CI runs on pushes to `main` and `dev` and on every pull request.
+
 ## Code conventions
 
 - Python 3.12, formatted and linted by Ruff (`pyproject.toml`). TypeScript in strict mode.
