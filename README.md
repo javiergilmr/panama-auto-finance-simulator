@@ -31,7 +31,8 @@ Change any condition and every car is recalculated.
 - **Calculate a loan.** Choose a car or type a price, set the down payment and a term from 12 to 96 months, and get the full payment schedule.
 - **Compare up to three cars** side by side.
 - **Plan extra payments** and see the months and interest you save.
-- **Estimate insurance**, always kept apart from the loan.
+- **Estimate insurance**, always kept apart from the loan. A separate card shows payment plus insurance, per month and every two weeks, for cash-flow planning only.
+- **See the body type** as a simple drawing of a sedan, hatchback, SUV, pickup or MPV. It is never a photo, since the catalog gives no model year.
 - **Follow prices.** Each change in the daily catalog is recorded.
 - **Share a simulation** with a link. It holds only the numbers, with no account or personal data.
 

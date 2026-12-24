@@ -4,6 +4,7 @@ import { useSettings, useT } from "../hooks/useSettings";
 import { price, vehicleName } from "../utils/format";
 import { BudgetField, DownPaymentAmount, RateField, TermField } from "./Conditions";
 import { Button, Card, ErrorState, NumberField, Segmented, SelectField } from "./ui";
+import { VehicleSilhouette } from "./VehicleSilhouette";
 
 function SubjectFields() {
   const t = useT();
@@ -27,6 +28,7 @@ function SubjectFields() {
           onChange={(value) => update({ custom_type: value })}
           options={(rates ?? []).map((r) => ({ value: r.vehicle_type, label: r.vehicle_type_name }))}
         />
+        <VehicleSilhouette type={sim.custom_type} />
       </>
     );
   }
@@ -35,16 +37,19 @@ function SubjectFields() {
   }
   const gone = t("El auto que tenías ya no está publicado.", "The vehicle you had is no longer listed.");
   return (
-    <SelectField
-      label={t("Auto", "Vehicle")}
-      value={String(vehicle?.vehicle_id ?? "")}
-      onChange={(value) => update({ vehicle_id: Number(value) })}
-      options={(catalog.data ?? []).map((v) => ({
-        value: String(v.vehicle_id),
-        label: `${vehicleName(v)}, ${price(v.price_usd)}`,
-      }))}
-      hint={replaced && gone}
-    />
+    <div className="grid gap-3">
+      <SelectField
+        label={t("Auto", "Vehicle")}
+        value={String(vehicle?.vehicle_id ?? "")}
+        onChange={(value) => update({ vehicle_id: Number(value) })}
+        options={(catalog.data ?? []).map((v) => ({
+          value: String(v.vehicle_id),
+          label: `${vehicleName(v)}, ${price(v.price_usd)}`,
+        }))}
+        hint={replaced && gone}
+      />
+      <VehicleSilhouette type={vehicle?.vehicle_type ?? null} />
+    </div>
   );
 }
 

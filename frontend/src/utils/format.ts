@@ -10,6 +10,12 @@ const usdWhole = new Intl.NumberFormat("en-US", {
 /** Exact amount: $1,234.50 */
 export const money = (value: number) => usd.format(value);
 
+/** Adds two amounts in whole cents, so no binary-float drift reaches the screen. */
+export const addMoney = (a: number, b: number) => (Math.round(a * 100) + Math.round(b * 100)) / 100;
+
+/** Half of an amount rounded to the cent, half up, like the server's biweekly payment. */
+export const halfMoney = (value: number) => Math.round(Math.round(value * 100) / 2) / 100;
+
 /** Catalog price: drops ".00" but never hides real cents. */
 export const price = (value: number) =>
   Number.isInteger(value) ? usdWhole.format(value) : usd.format(value);

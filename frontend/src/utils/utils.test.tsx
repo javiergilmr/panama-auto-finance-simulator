@@ -2,10 +2,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DownPaymentAmount } from "../components/Conditions";
 import { NumberField } from "../components/ui";
+import { VehicleSilhouette } from "../components/VehicleSilhouette";
 import { buildLoan, pickVehicle } from "../hooks/useData";
 import { DEFAULTS, restore, SettingsProvider, useSettings } from "../hooks/useSettings";
 import type { Scenario, Vehicle } from "../types/api";
-import { dateTimeEnd, money, parseNumber, price, priceTicks } from "./format";
+import { addMoney, dateTimeEnd, halfMoney, money, parseNumber, price, priceTicks } from "./format";
 import { simulationFromScenario } from "./scenario";
 
 // Synthetic vehicles: not market data.
@@ -31,6 +32,42 @@ describe("format", () => {
     ["abc", null],
     ["1e5", null],
   ])("parses %j", (text, expected) => expect(parseNumber(text)).toBe(expected));
+});
+
+describe("addMoney and halfMoney", () => {
+  it("adds in whole cents", () => {
+    expect(addMoney(0.1, 0.2)).toBe(0.3);
+    expect(addMoney(268.44, 47.5)).toBe(315.94);
+    expect(addMoney(218.67, 47.5)).toBe(266.17);
+  });
+
+  it("halves to the cent, half up", () => {
+    expect(halfMoney(315.94)).toBe(157.97);
+    expect(halfMoney(266.17)).toBe(133.09);
+    expect(halfMoney(0.05)).toBe(0.03);
+  });
+});
+
+describe("VehicleSilhouette", () => {
+  afterEach(cleanup);
+
+  it.each(["sedan", "hatchback", "suv", "pickup", "mpv"])("draws a %s", (type) => {
+    render(
+      <SettingsProvider>
+        <VehicleSilhouette type={type} />
+      </SettingsProvider>,
+    );
+    expect(screen.getByTestId("vehicle-silhouette")).toBeTruthy();
+  });
+
+  it.each([null, "camion"])("draws nothing for an unknown type (%s)", (type) => {
+    render(
+      <SettingsProvider>
+        <VehicleSilhouette type={type} />
+      </SettingsProvider>,
+    );
+    expect(screen.queryByTestId("vehicle-silhouette")).toBeNull();
+  });
 });
 
 describe("dateTimeEnd", () => {

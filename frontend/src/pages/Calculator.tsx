@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { CalculatorForm } from "../components/CalculatorForm";
 import { LoanAnalysis } from "../components/LoanAnalysis";
-import { CostCard, InsuranceCard, PaymentCard } from "../components/LoanResults";
+import { CostCard, InsuranceCard, PaymentCard, TotalCard } from "../components/LoanResults";
 import { EmptyState, Loading, PageTitle, Query } from "../components/ui";
 import { buildLoan, useDebounced, useSubject } from "../hooks/useData";
 import { useSettings, useT } from "../hooks/useSettings";
@@ -42,9 +42,10 @@ function Results({ request, type }: { request: LoanRequest; type: string | null 
     <Query query={query} loading="h-96">
       {(result) => (
         <div className="grid gap-5">
-          <div className="grid gap-5 md:grid-cols-[1.25fr_1fr]">
+          <div className="grid gap-5 md:grid-cols-[1.25fr_1fr] xl:grid-cols-[1.25fr_1fr_1fr]">
             <PaymentCard loan={result.summary} />
             <InsuranceCard type={type} />
+            <TotalCard loan={result.summary} type={type} />
           </div>
           <CostCard loan={result.summary} request={settled} type={type} />
           <LoanAnalysis request={settled} result={result} />

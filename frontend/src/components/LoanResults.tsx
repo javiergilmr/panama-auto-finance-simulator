@@ -5,7 +5,7 @@ import { useInsuranceRates } from "../hooks/useData";
 import { useSettings, useT } from "../hooks/useSettings";
 import { api } from "../services/api";
 import type { LoanRequest, LoanSummary } from "../types/api";
-import { money, percent } from "../utils/format";
+import { addMoney, halfMoney, money, percent } from "../utils/format";
 import { CostBar } from "./charts";
 import { InsuranceField, useInsurance } from "./InsuranceField";
 import { Badge, Button, Card, ErrorState, Query, SectionTitle } from "./ui";
@@ -94,6 +94,39 @@ export function InsuranceCard({ type }: { type: string | null }) {
         }}
       </Query>
     </section>
+  );
+}
+
+/**
+ * Loan payment plus insurance, for people who plan their cash flow by the total.
+ * Informational only: the budget check and the loan figures above never include insurance.
+ */
+export function TotalCard({ loan, type }: { loan: LoanSummary; type: string | null }) {
+  const t = useT();
+  const query = useInsuranceRates();
+  const { annual } = useInsurance();
+  const rate = query.data?.find((r) => r.vehicle_type === type);
+  if (!rate || loan.principal === 0) return null;
+  const monthly = addMoney(loan.monthly_payment, annual(rate) / 12);
+  return (
+    <Card className="md:col-span-2 xl:col-span-1">
+      <p className="text-sm text-muted">
+        {t("Letra + seguro, estimado mensual", "Payment + insurance, monthly estimate")}
+      </p>
+      <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums" data-testid="monthly-total">
+        {money(monthly)} <span className="text-base font-normal text-muted">{t("al mes", "a month")}</span>
+      </p>
+      <p className="mt-1 text-lg font-semibold tabular-nums" data-testid="biweekly-total">
+        {money(halfMoney(monthly))}{" "}
+        <span className="text-base font-normal text-muted">{t("por quincena", "every two weeks")}</span>
+      </p>
+      <p className="mt-3 text-sm text-muted">
+        {t(
+          "Suma de la letra del préstamo y el seguro estimado. El presupuesto se compara solo con la letra.",
+          "Loan payment plus estimated insurance. The budget is compared with the loan payment only.",
+        )}
+      </p>
+    </Card>
   );
 }
 

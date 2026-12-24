@@ -38,7 +38,7 @@ Frontend, with Node 24 inside `frontend/`: `npm run typecheck`, `npm test`, `npm
 
 ## Rules that must not break
 
-- Insurance is never added to the loan payment, the final cost or the budget check.
+- Insurance is never added to the loan payment, the final cost or the budget check. The Calculator's "payment + insurance" card is the only place they appear together: it is informational, adds in whole cents and feeds nothing else.
 - Missing data is stored as `NULL`. Never invent values to fill a gap.
 - A suspicious catalog (empty, mostly invalid, or a sharp drop) never deactivates vehicles.
 - The UI always says that the catalog is fictional.

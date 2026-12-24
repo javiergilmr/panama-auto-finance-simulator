@@ -75,9 +75,25 @@ def test_insurance_is_separate_from_the_loan(page: Page):
     page.goto("/calculator")
     expect(page.get_by_test_id("monthly-insurance")).to_contain_text("$44.83")
     before = payment(page).inner_text(), page.get_by_test_id("final-cost").inner_text()
+    budget = page.get_by_text("Cabe en tu presupuesto, sobran $178.49")
+    expect(budget).to_be_visible()
+    # The total card is the only place that adds them: $121.51 + $44.83.
+    expect(page.get_by_test_id("monthly-total")).to_contain_text("$166.34")
+    expect(page.get_by_test_id("biweekly-total")).to_contain_text("$83.17")
     page.get_by_label("Prima anual, Sedán").fill("1200")
     expect(page.get_by_test_id("monthly-insurance")).to_contain_text("$100.00")
+    expect(page.get_by_test_id("monthly-total")).to_contain_text("$221.51")
+    expect(page.get_by_test_id("biweekly-total")).to_contain_text("$110.76")
     assert before == (payment(page).inner_text(), page.get_by_test_id("final-cost").inner_text())
+    expect(budget).to_be_visible()
+
+
+def test_silhouette_follows_the_vehicle_type(page: Page):
+    page.goto("/calculator")
+    expect(page.get_by_role("img", name="Ilustración de un Sedán")).to_be_visible()
+    page.get_by_role("button", name="Otro precio").click()
+    page.get_by_label("Tipo de auto").select_option("pickup")
+    expect(page.get_by_role("img", name="Ilustración de un Pickup")).to_be_visible()
 
 
 def test_custom_price_cash_and_invalid_down_payment(page: Page):
